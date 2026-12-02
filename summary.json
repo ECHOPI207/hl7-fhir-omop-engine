@@ -1,0 +1,149 @@
+{
+ "feed_manifest": {
+  "seed": 42,
+  "patients_generated": 200,
+  "messages_total": 773,
+  "edge_cases": {
+   "duplicates": 8,
+   "out_of_order_discharge": 3,
+   "missing_dob": 2,
+   "missing_gender": 2,
+   "unknown_lab_code": 7,
+   "missing_units": 3,
+   "malformed_no_pid": 2,
+   "unknown_patient_oru": 3
+  },
+  "note": "Synthetic feed simulating an EHR interface engine; no real patient data."
+ },
+ "engine_stats": {
+  "messages_total": 773,
+  "duplicates_skipped": 8,
+  "rejected": 2,
+  "repairs": 3,
+  "stub_patients": 3,
+  "unknown_lab_codes": 7,
+  "missing_units": 3,
+  "missing_dob": 2,
+  "missing_gender": 2,
+  "oru_before_admission": 102
+ },
+ "reconciliation": {
+  "hl7_messages_in_feed": 773,
+  "duplicates_skipped": 8,
+  "rejected": 2,
+  "processed": 763,
+  "canonical_patients": 203,
+  "canonical_encounters": 200,
+  "canonical_labs": 926,
+  "canonical_conditions": 200,
+  "fhir_resources": {
+   "Patient": 203,
+   "Encounter": 200,
+   "Observation": 926,
+   "Condition": 200
+  },
+  "omop_rows": {
+   "person": 203,
+   "visit_occurrence": 200,
+   "measurement": 926,
+   "condition_occurrence": 200,
+   "observation_period": 203
+  },
+  "fhir_equals_canonical": true,
+  "omop_equals_canonical": true
+ },
+ "fhir_validation_problems": [],
+ "dq_checks": [
+  {
+   "check": "measurement.person_id FK orphans",
+   "failures": 0,
+   "total": 926,
+   "failure_pct": 0.0,
+   "passed": true
+  },
+  {
+   "check": "visit_occurrence.person_id FK orphans",
+   "failures": 0,
+   "total": 200,
+   "failure_pct": 0.0,
+   "passed": true
+  },
+  {
+   "check": "condition_occurrence.person_id FK orphans",
+   "failures": 0,
+   "total": 200,
+   "failure_pct": 0.0,
+   "passed": true
+  },
+  {
+   "check": "visit end before start",
+   "failures": 0,
+   "total": 200,
+   "failure_pct": 0.0,
+   "passed": true
+  },
+  {
+   "check": "measurement outside observation period",
+   "failures": 0,
+   "total": 926,
+   "failure_pct": 0.0,
+   "passed": true
+  },
+  {
+   "check": "measurement concept_id = 0 (unmapped)",
+   "failures": 7,
+   "total": 926,
+   "failure_pct": 0.76,
+   "passed": true
+  },
+  {
+   "check": "condition concept_id = 0 (unmapped)",
+   "failures": 48,
+   "total": 200,
+   "failure_pct": 24.0,
+   "passed": true
+  },
+  {
+   "check": "person without year_of_birth",
+   "failures": 2,
+   "total": 203,
+   "failure_pct": 0.99,
+   "passed": true
+  },
+  {
+   "check": "person gender_concept_id = 0",
+   "failures": 2,
+   "total": 203,
+   "failure_pct": 0.99,
+   "passed": true
+  },
+  {
+   "check": "measurement value missing",
+   "failures": 0,
+   "total": 926,
+   "failure_pct": 0.0,
+   "passed": true
+  },
+  {
+   "check": "implausible HbA1c (>20 or <2)",
+   "failures": 0,
+   "total": 32,
+   "failure_pct": 0.0,
+   "passed": true
+  }
+ ],
+ "concept_coverage": {
+  "measurement_concept_coverage_pct": 99.24,
+  "condition_concept_coverage_pct": 76.0
+ },
+ "cohorts": {
+  "diabetics_hba1c_gt8": 23,
+  "diabetics_total": 50,
+  "creatinine_gt_1_5": 11,
+  "persons_with_inpatient_visit": 200
+ },
+ "error_log_entries": 236,
+ "unmapped_codes": [
+  "XYZ-999"
+ ]
+}

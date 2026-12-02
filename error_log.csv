@@ -1,0 +1,237 @@
+level,control_id,issue
+info,MSG000622,ORU arrived before any ADT for MRN000165 (out-of-order feed); patient held pending ADT
+info,MSG000216,ORU arrived before any ADT for MRN000057 (out-of-order feed); patient held pending ADT
+warning,MSG000161,PID-8 gender missing/unknown for MRN000043
+info,MSG000161,ORU arrived before any ADT for MRN000043 (out-of-order feed); patient held pending ADT
+info,MSG000699,ORU arrived before any ADT for MRN000186 (out-of-order feed); patient held pending ADT
+info,MSG000589,ORU arrived before any ADT for MRN000157 (out-of-order feed); patient held pending ADT
+info,MSG000109,ORU arrived before any ADT for MRN000029 (out-of-order feed); patient held pending ADT
+warning,MSG000571,A03 without prior A01 for visit V000152; encounter created from PV1
+warning,MSG000122,A03 without prior A01 for visit V000032; encounter created from PV1
+info,MSG000492,ORU arrived before any ADT for MRN000130 (out-of-order feed); patient held pending ADT
+warning,MSG000516,A03 without prior A01 for visit V000137; encounter created from PV1
+info,MSG000355,ORU arrived before any ADT for MRN000093 (out-of-order feed); patient held pending ADT
+info,MSG000209,ORU arrived before any ADT for MRN000055 (out-of-order feed); patient held pending ADT
+warning,MSG000272,A03 without prior A01 for visit V000071; encounter created from PV1
+warning,MSG000646,A03 without prior A01 for visit V000171; encounter created from PV1
+info,MSG000439,ORU arrived before any ADT for MRN000116 (out-of-order feed); patient held pending ADT
+warning,MSG000538,A03 without prior A01 for visit V000143; encounter created from PV1
+info,MSG000002,ORU arrived before any ADT for MRN000001 (out-of-order feed); patient held pending ADT
+info,MSG000278,ORU arrived before any ADT for MRN000073 (out-of-order feed); patient held pending ADT
+info,MSG000304,ORU arrived before any ADT for MRN000079 (out-of-order feed); patient held pending ADT
+info,MSG000090,ORU arrived before any ADT for MRN000024 (out-of-order feed); patient held pending ADT
+info,MSG000104,ORU arrived before any ADT for MRN000028 (out-of-order feed); patient held pending ADT
+warning,MSG000034,A03 without prior A01 for visit V000008; encounter created from PV1
+info,MSG000672,ORU arrived before any ADT for MRN000179 (out-of-order feed); patient held pending ADT
+info,MSG000639,ORU arrived before any ADT for MRN000169 (out-of-order feed); patient held pending ADT
+info,MSG000451,ORU arrived before any ADT for MRN000119 (out-of-order feed); patient held pending ADT
+info,MSG000632,ORU arrived before any ADT for MRN000167 (out-of-order feed); patient held pending ADT
+warning,MSG000171,A03 without prior A01 for visit V000045; encounter created from PV1
+warning,MSG000264,A03 without prior A01 for visit V000069; encounter created from PV1
+warning,MSG000145,A03 without prior A01 for visit V000038; encounter created from PV1
+info,MSG000113,ORU arrived before any ADT for MRN000030 (out-of-order feed); patient held pending ADT
+info,MSG000228,ORU arrived before any ADT for MRN000060 (out-of-order feed); patient held pending ADT
+warning,MSG000152,A03 without prior A01 for visit V000040; encounter created from PV1
+info,MSG000460,ORU arrived before any ADT for MRN000121 (out-of-order feed); patient held pending ADT
+warning,MSG000592,A03 without prior A01 for visit V000157; encounter created from PV1
+error,MSG000761,ADT^A01 rejected: PID segment missing
+warning,MSG000742,A03 without prior A01 for visit V000196; encounter created from PV1
+warning,MSG000342,A03 without prior A01 for visit V000089; encounter created from PV1
+info,MSG000732,ORU arrived before any ADT for MRN000194 (out-of-order feed); patient held pending ADT
+info,MSG000728,ORU arrived before any ADT for MRN000193 (out-of-order feed); patient held pending ADT
+info,MSG000015,ORU arrived before any ADT for MRN000004 (out-of-order feed); patient held pending ADT
+warning,MSG000106,A03 without prior A01 for visit V000028; encounter created from PV1
+warning,MSG000390,A03 without prior A01 for visit V000103; encounter created from PV1
+info,MSG000758,ORU arrived before any ADT for MRN000200 (out-of-order feed); patient held pending ADT
+info,MSG000362,ORU arrived before any ADT for MRN000095 (out-of-order feed); patient held pending ADT
+info,MSG000533,ORU arrived before any ADT for MRN000142 (out-of-order feed); patient held pending ADT
+info,MSG000200,ORU arrived before any ADT for MRN000053 (out-of-order feed); patient held pending ADT
+info,MSG000315,ORU arrived before any ADT for MRN000082 (out-of-order feed); patient held pending ADT
+info,MSG000042,ORU arrived before any ADT for MRN000011 (out-of-order feed); patient held pending ADT
+warning,MSG000095,A03 without prior A01 for visit V000025; encounter created from PV1
+info,MSG000147,ORU arrived before any ADT for MRN000039 (out-of-order feed); patient held pending ADT
+info,MSG000659,ORU arrived before any ADT for MRN000175 (out-of-order feed); patient held pending ADT
+warning,MSG000560,PID-8 gender missing/unknown for MRN000150
+info,MSG000358,ORU arrived before any ADT for MRN000094 (out-of-order feed); patient held pending ADT
+warning,MSG000734,A03 without prior A01 for visit V000194; encounter created from PV1
+warning,MSG000608,A03 without prior A01 for visit V000161; encounter created from PV1
+info,MSG000443,ORU arrived before any ADT for MRN000117 (out-of-order feed); patient held pending ADT
+warning,MSG000452,A03 without prior A01 for visit V000119; encounter created from PV1
+warning,MSG000410,A03 without prior A01 for visit V000108; encounter created from PV1
+info,MSG000025,ORU arrived before any ADT for MRN000006 (out-of-order feed); patient held pending ADT
+warning,MSG000338,PID-7 birth date missing for MRN000088
+info,MSG000338,ORU arrived before any ADT for MRN000088 (out-of-order feed); patient held pending ADT
+info,MSG000692,ORU arrived before any ADT for MRN000184 (out-of-order feed); patient held pending ADT
+info,MSG000057,ORU arrived before any ADT for MRN000015 (out-of-order feed); patient held pending ADT
+info,MSG000220,ORU arrived before any ADT for MRN000058 (out-of-order feed); patient held pending ADT
+info,MSG000749,ORU arrived before any ADT for MRN000198 (out-of-order feed); patient held pending ADT
+info,MSG000676,ORU arrived before any ADT for MRN000180 (out-of-order feed); patient held pending ADT
+info,MSG000396,ORU arrived before any ADT for MRN000105 (out-of-order feed); patient held pending ADT
+info,MSG000518,ORU arrived before any ADT for MRN000138 (out-of-order feed); patient held pending ADT
+info,MSG000463,ORU arrived before any ADT for MRN000122 (out-of-order feed); patient held pending ADT
+warning,MSG000414,A03 without prior A01 for visit V000109; encounter created from PV1
+warning,MSG000520,A03 without prior A01 for visit V000138; encounter created from PV1
+warning,MSG000268,A03 without prior A01 for visit V000070; encounter created from PV1
+info,MSG000711,ORU arrived before any ADT for MRN000189 (out-of-order feed); patient held pending ADT
+warning,MSG000750,A03 without prior A01 for visit V000198; encounter created from PV1
+info,MSG000323,ORU arrived before any ADT for MRN000084 (out-of-order feed); patient held pending ADT
+info,MSG000611,ORU arrived before any ADT for MRN000162 (out-of-order feed); patient held pending ADT
+warning,MSG000552,A03 without prior A01 for visit V000147; encounter created from PV1
+warning,MSG000486,A03 without prior A01 for visit V000128; encounter created from PV1
+warning,MSG000317,A03 without prior A01 for visit V000082; encounter created from PV1
+info,MSG000416,ORU arrived before any ADT for MRN000110 (out-of-order feed); patient held pending ADT
+warning,MSG000490,A03 without prior A01 for visit V000129; encounter created from PV1
+info,MSG000225,ORU arrived before any ADT for MRN000059 (out-of-order feed); patient held pending ADT
+warning,MSG000234,A03 without prior A01 for visit V000061; encounter created from PV1
+info,MSG000084,ORU arrived before any ADT for MRN000022 (out-of-order feed); patient held pending ADT
+warning,MSG000027,A03 without prior A01 for visit V000006; encounter created from PV1
+info,MSG000753,ORU arrived before any ADT for MRN000199 (out-of-order feed); patient held pending ADT
+warning,MSG000148,A03 without prior A01 for visit V000039; encounter created from PV1
+info,MSG000574,ORU arrived before any ADT for MRN000153 (out-of-order feed); patient held pending ADT
+info,MSG000377,ORU arrived before any ADT for MRN000099 (out-of-order feed); patient held pending ADT
+info,MSG000432,ORU arrived before any ADT for MRN000114 (out-of-order feed); patient held pending ADT
+info,MSG000174,ORU arrived before any ADT for MRN000046 (out-of-order feed); patient held pending ADT
+warning,MSG000640,A03 without prior A01 for visit V000169; encounter created from PV1
+info,MSG000039,ORU arrived before any ADT for MRN000010 (out-of-order feed); patient held pending ADT
+warning,MSG000701,A03 without prior A01 for visit V000186; encounter created from PV1
+info,MSG000072,ORU arrived before any ADT for MRN000019 (out-of-order feed); patient held pending ADT
+info,MSG000707,ORU arrived before any ADT for MRN000188 (out-of-order feed); patient held pending ADT
+warning,MSG000649,A03 without prior A01 for visit V000172; encounter created from PV1
+warning,MSG000738,A03 without prior A01 for visit V000195; encounter created from PV1
+info,MSG000061,ORU arrived before any ADT for MRN000016 (out-of-order feed); patient held pending ADT
+info,MSG000696,ORU arrived before any ADT for MRN000185 (out-of-order feed); patient held pending ADT
+warning,MSG000345,A03 without prior A01 for visit V000090; encounter created from PV1
+warning,MSG000335,A03 without prior A01 for visit V000087; encounter created from PV1
+warning,MSG000670,A03 without prior A01 for visit V000178; encounter created from PV1
+warning,MSG000426,A03 without prior A01 for visit V000112; encounter created from PV1
+warning,MSG000313,A03 without prior A01 for visit V000081; encounter created from PV1
+warning,MSG000064,PID-7 birth date missing for MRN000017
+warning,MSG000725,A03 without prior A01 for visit V000192; encounter created from PV1
+warning,MSG000118,out-of-order discharge for visit V000031: discharge 2025-03-17T17:00:00Z before admit 2025-03-18T17:00:00Z; visit end repaired to admit time
+warning,MSG000418,A03 without prior A01 for visit V000110; encounter created from PV1
+warning,MSG000720,A03 without prior A01 for visit V000191; encounter created from PV1
+warning,MSG000394,A03 without prior A01 for visit V000104; encounter created from PV1
+warning,MSG000587,A03 without prior A01 for visit V000156; encounter created from PV1
+info,MSG000558,ORU arrived before any ADT for MRN000149 (out-of-order feed); patient held pending ADT
+warning,MSG000579,A03 without prior A01 for visit V000154; encounter created from PV1
+info,MSG000688,ORU arrived before any ADT for MRN000183 (out-of-order feed); patient held pending ADT
+info,MSG000100,ORU arrived before any ADT for MRN000027 (out-of-order feed); patient held pending ADT
+info,MSG000241,ORU arrived before any ADT for MRN000063 (out-of-order feed); patient held pending ADT
+warning,MSG000073,A03 without prior A01 for visit V000019; encounter created from PV1
+info,MSG000401,ORU arrived before any ADT for MRN000106 (out-of-order feed); patient held pending ADT
+info,MSG000618,ORU arrived before any ADT for MRN000164 (out-of-order feed); patient held pending ADT
+warning,MSG000275,A03 without prior A01 for visit V000072; encounter created from PV1
+info,MSG000635,ORU arrived before any ADT for MRN000168 (out-of-order feed); patient held pending ADT
+warning,MSG000141,A03 without prior A01 for visit V000037; encounter created from PV1
+warning,MSG000398,A03 without prior A01 for visit V000105; encounter created from PV1
+info,MSG000053,ORU arrived before any ADT for MRN000014 (out-of-order feed); patient held pending ADT
+warning,MSG000437,A03 without prior A01 for visit V000115; encounter created from PV1
+info,MSG000598,ORU arrived before any ADT for MRN000159 (out-of-order feed); patient held pending ADT
+warning,MSG000085,A03 without prior A01 for visit V000022; encounter created from PV1
+info,MSG000326,ORU arrived before any ADT for MRN000085 (out-of-order feed); patient held pending ADT
+warning,MSG000599,A03 without prior A01 for visit V000159; encounter created from PV1
+info,MSG000495,ORU arrived before any ADT for MRN000131 (out-of-order feed); patient held pending ADT
+info,MSG000178,ORU arrived before any ADT for MRN000047 (out-of-order feed); patient held pending ADT
+warning,MSG000088,A03 without prior A01 for visit V000023; encounter created from PV1
+info,MSG000380,ORU arrived before any ADT for MRN000100 (out-of-order feed); patient held pending ADT
+warning,MSG000253,A03 without prior A01 for visit V000066; encounter created from PV1
+warning,MSG000523,A03 without prior A01 for visit V000139; encounter created from PV1
+warning,MSG000238,A03 without prior A01 for visit V000062; encounter created from PV1
+warning,MSG000063,A03 without prior A01 for visit V000016; encounter created from PV1
+info,MSG000319,ORU arrived before any ADT for MRN000083 (out-of-order feed); patient held pending ADT
+warning,MSG000678,A03 without prior A01 for visit V000180; encounter created from PV1
+info,MSG000704,ORU arrived before any ADT for MRN000187 (out-of-order feed); patient held pending ADT
+warning,MSG000348,A03 without prior A01 for visit V000091; encounter created from PV1
+info,MSG000455,ORU arrived before any ADT for MRN000120 (out-of-order feed); patient held pending ADT
+warning,MSG000455,unknown lab code XYZ-999 kept as local coding
+warning,MSG000210,A03 without prior A01 for visit V000055; encounter created from PV1
+info,MSG000075,ORU arrived before any ADT for MRN000020 (out-of-order feed); patient held pending ADT
+info,MSG000627,ORU arrived before any ADT for MRN000166 (out-of-order feed); patient held pending ADT
+warning,MSG000359,A03 without prior A01 for visit V000094; encounter created from PV1
+info,MSG000404,ORU arrived before any ADT for MRN000107 (out-of-order feed); patient held pending ADT
+info,MSG000466,ORU arrived before any ADT for MRN000123 (out-of-order feed); patient held pending ADT
+info,MSG000555,ORU arrived before any ADT for MRN000148 (out-of-order feed); patient held pending ADT
+warning,MSG000102,A03 without prior A01 for visit V000027; encounter created from PV1
+info,MSG000247,ORU arrived before any ADT for MRN000065 (out-of-order feed); patient held pending ADT
+info,MSG000525,ORU arrived before any ADT for MRN000140 (out-of-order feed); patient held pending ADT
+info,MSG000763,ORU arrived before any ADT for MRN900001 (out-of-order feed); patient held pending ADT
+info,MSG000657,duplicate control ID skipped
+warning,MSG000746,A03 without prior A01 for visit V000197; encounter created from PV1
+info,MSG000281,ORU arrived before any ADT for MRN000074 (out-of-order feed); patient held pending ADT
+warning,MSG000222,A03 without prior A01 for visit V000058; encounter created from PV1
+info,MSG000473,duplicate control ID skipped
+info,MSG000295,ORU arrived before any ADT for MRN000077 (out-of-order feed); patient held pending ADT
+warning,MSG000295,OBX-6 unit missing for 2093-3 (MRN000077)
+info,MSG000507,ORU arrived before any ADT for MRN000135 (out-of-order feed); patient held pending ADT
+warning,MSG000202,A03 without prior A01 for visit V000053; encounter created from PV1
+warning,MSG000378,A03 without prior A01 for visit V000099; encounter created from PV1
+warning,MSG000077,A03 without prior A01 for visit V000020; encounter created from PV1
+info,MSG000157,ORU arrived before any ADT for MRN000042 (out-of-order feed); patient held pending ADT
+warning,MSG000324,A03 without prior A01 for visit V000084; encounter created from PV1
+warning,MSG000309,A03 without prior A01 for visit V000080; encounter created from PV1
+warning,MSG000616,A03 without prior A01 for visit V000163; encounter created from PV1
+warning,MSG000483,A03 without prior A01 for visit V000127; encounter created from PV1
+warning,MSG000508,A03 without prior A01 for visit V000135; encounter created from PV1
+warning,MSG000305,A03 without prior A01 for visit V000079; encounter created from PV1
+warning,MSG000499,A03 without prior A01 for visit V000132; encounter created from PV1
+warning,MSG000559,A03 without prior A01 for visit V000149; encounter created from PV1
+info,MSG000369,ORU arrived before any ADT for MRN000097 (out-of-order feed); patient held pending ADT
+info,MSG000285,duplicate control ID skipped
+warning,MSG000284,A03 without prior A01 for visit V000074; encounter created from PV1
+info,MSG000012,ORU arrived before any ADT for MRN000003 (out-of-order feed); patient held pending ADT
+warning,MSG000496,A03 without prior A01 for visit V000131; encounter created from PV1
+warning,MSG000004,A03 without prior A01 for visit V000001; encounter created from PV1
+info,MSG000651,ORU arrived before any ADT for MRN000173 (out-of-order feed); patient held pending ADT
+warning,MSG000457,A03 without prior A01 for visit V000120; encounter created from PV1
+warning,MSG000230,A03 without prior A01 for visit V000060; encounter created from PV1
+warning,MSG000232,unknown lab code XYZ-999 kept as local coding
+info,MSG000478,ORU arrived before any ADT for MRN000126 (out-of-order feed); patient held pending ADT
+info,MSG000131,ORU arrived before any ADT for MRN000035 (out-of-order feed); patient held pending ADT
+info,MSG000124,ORU arrived before any ADT for MRN000033 (out-of-order feed); patient held pending ADT
+info,MSG000681,ORU arrived before any ADT for MRN000181 (out-of-order feed); patient held pending ADT
+info,MSG000447,ORU arrived before any ADT for MRN000118 (out-of-order feed); patient held pending ADT
+info,MSG000501,ORU arrived before any ADT for MRN000133 (out-of-order feed); patient held pending ADT
+warning,MSG000296,OBX-6 unit missing for 718-7 (MRN000077)
+warning,MSG000327,A03 without prior A01 for visit V000085; encounter created from PV1
+warning,MSG000055,A03 without prior A01 for visit V000014; encounter created from PV1
+warning,MSG000505,A03 without prior A01 for visit V000134; encounter created from PV1
+info,MSG000428,ORU arrived before any ADT for MRN000113 (out-of-order feed); patient held pending ADT
+warning,MSG000021,unknown lab code XYZ-999 kept as local coding
+info,MSG000379,duplicate control ID skipped
+warning,MSG000363,A03 without prior A01 for visit V000095; encounter created from PV1
+info,MSG000560,duplicate control ID skipped
+warning,MSG000037,A03 without prior A01 for visit V000009; encounter created from PV1
+warning,MSG000293,A03 without prior A01 for visit V000076; encounter created from PV1
+warning,MSG000133,A03 without prior A01 for visit V000035; encounter created from PV1
+warning,MSG000045,A03 without prior A01 for visit V000011; encounter created from PV1
+warning,MSG000666,out-of-order discharge for visit V000177: discharge 2025-05-11T10:00:00Z before admit 2025-05-12T10:00:00Z; visit end repaired to admit time
+warning,MSG000502,A03 without prior A01 for visit V000133; encounter created from PV1
+warning,MSG000556,A03 without prior A01 for visit V000148; encounter created from PV1
+warning,MSG000387,out-of-order discharge for visit V000102: discharge 2025-05-21T14:00:00Z before admit 2025-05-22T14:00:00Z; visit end repaired to admit time
+warning,MSG000643,A03 without prior A01 for visit V000170; encounter created from PV1
+warning,MSG000159,A03 without prior A01 for visit V000042; encounter created from PV1
+warning,MSG000249,A03 without prior A01 for visit V000065; encounter created from PV1
+warning,MSG000242,A03 without prior A01 for visit V000063; encounter created from PV1
+warning,MSG000620,A03 without prior A01 for visit V000164; encounter created from PV1
+warning,MSG000163,A03 without prior A01 for visit V000043; encounter created from PV1
+info,MSG000765,ORU arrived before any ADT for MRN900003 (out-of-order feed); patient held pending ADT
+error,MSG000762,ADT^A01 rejected: PID segment missing
+info,MSG000255,ORU arrived before any ADT for MRN000067 (out-of-order feed); patient held pending ADT
+warning,MSG000013,A03 without prior A01 for visit V000003; encounter created from PV1
+warning,MSG000257,A03 without prior A01 for visit V000067; encounter created from PV1
+warning,MSG000320,A03 without prior A01 for visit V000083; encounter created from PV1
+info,MSG000093,duplicate control ID skipped
+warning,MSG000020,unknown lab code XYZ-999 kept as local coding
+info,MSG000189,duplicate control ID skipped
+warning,MSG000297,A03 without prior A01 for visit V000077; encounter created from PV1
+info,MSG000764,ORU arrived before any ADT for MRN900002 (out-of-order feed); patient held pending ADT
+warning,MSG000448,A03 without prior A01 for visit V000118; encounter created from PV1
+warning,MSG000755,A03 without prior A01 for visit V000199; encounter created from PV1
+warning,MSG000233,unknown lab code XYZ-999 kept as local coding
+warning,MSG000456,unknown lab code XYZ-999 kept as local coding
+warning,MSG000036,OBX-6 unit missing for 2951-2 (MRN000009)
+warning,MSG000454,unknown lab code XYZ-999 kept as local coding
+info,MSG000756,duplicate control ID skipped
+warning,,patient MRN900001 has lab results but no ADT in feed; stub patient retained
+warning,,patient MRN900003 has lab results but no ADT in feed; stub patient retained
+warning,,patient MRN900002 has lab results but no ADT in feed; stub patient retained

@@ -1,0 +1,236 @@
+"""HL7 v2 → canonical model → FHIR R4 resources, with an error/repair log."""
+import json
+from datetime import datetime
+from pathlib import Path
+
+from hl7_parser import component, control_id, field, message_type, parse_message, parse_ts, split_feed
+
+LOINC_SYSTEM = "http://loinc.org"
+ICD10_SYSTEM = "http://hl7.org/fhir/sid/icd-10-cm"
+LOCAL_SYSTEM = "http://hospital.example/local-lab-codes"
+KNOWN_LOINC = {"4548-4", "2345-7", "2160-0", "2951-2", "2823-3", "718-7",
+               "6690-2", "2093-3"}
+
+
+def iso(dt):
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ") if dt else None
+
+
+def build_canonical(feed_text):
+    """Return (patients, encounters, labs, conditions, log, stats).
+
+    patients: mrn -> dict; encounters: visit -> dict; labs/conditions: lists.
+    log: list of {level, control_id, issue} entries for every edge case.
+    """
+    patients, encounters, labs, conditions, log = {}, {}, [], [], []
+    adt_patients = set()
+    seen_control_ids = set()
+    stats = {"messages_total": 0, "duplicates_skipped": 0, "rejected": 0,
+             "repairs": 0, "stub_patients": 0, "unknown_lab_codes": 0,
+             "missing_units": 0, "missing_dob": 0, "missing_gender": 0}
+    texts = split_feed(feed_text)
+    stats["messages_total"] = len(texts)
+
+    def ensure_patient(mrn, segments, cid, stub_ok=True):
+        if mrn in patients:
+            return patients[mrn]
+        name = field(segments, "PID", 5)
+        dob = parse_ts(field(segments, "PID", 7))
+        gender = field(segments, "PID", 8)
+        p = {"mrn": mrn, "family": component(name, 0), "given": component(name, 1),
+             "birth_date": dob.date().isoformat() if dob else None,
+             "gender": {"M": "male", "F": "female"}.get(gender, "unknown"),
+             "stub": False}
+        patients[mrn] = p
+        if not dob:
+            stats["missing_dob"] += 1
+            log.append({"level": "warning", "control_id": cid,
+                        "issue": f"PID-7 birth date missing for {mrn}"})
+        if gender not in ("M", "F"):
+            stats["missing_gender"] += 1
+            log.append({"level": "warning", "control_id": cid,
+                        "issue": f"PID-8 gender missing/unknown for {mrn}"})
+        return p
+
+    for text in texts:
+        seg = parse_message(text)
+        cid = control_id(seg)
+        mtype = message_type(seg)
+        if cid in seen_control_ids:
+            stats["duplicates_skipped"] += 1
+            log.append({"level": "info", "control_id": cid,
+                        "issue": "duplicate control ID skipped"})
+            continue
+        seen_control_ids.add(cid)
+        if "PID" not in seg:
+            stats["rejected"] += 1
+            log.append({"level": "error", "control_id": cid,
+                        "issue": f"{mtype} rejected: PID segment missing"})
+            continue
+        mrn = component(field(seg, "PID", 3), 0)
+        if not mrn:
+            stats["rejected"] += 1
+            log.append({"level": "error", "control_id": cid,
+                        "issue": f"{mtype} rejected: PID-3 identifier missing"})
+            continue
+
+        if mtype in ("ADT^A01", "ADT^A03"):
+            adt_patients.add(mrn)
+        if mtype == "ADT^A01":
+            ensure_patient(mrn, seg, cid)
+            visit = field(seg, "PV1", 19)
+            admit = parse_ts(field(seg, "PV1", 44)) or parse_ts(field(seg, "EVN", 2))
+            encounters[visit] = {"visit": visit, "mrn": mrn, "admit": admit,
+                                 "discharge": None,
+                                 "location": component(field(seg, "PV1", 3), 0),
+                                 "repaired": False}
+            for dg in seg.get("DG1", []):
+                code = component(dg[3] if len(dg) > 3 else "", 0)
+                disp = component(dg[3] if len(dg) > 3 else "", 1)
+                if code:
+                    conditions.append({"mrn": mrn, "visit": visit, "code": code,
+                                       "display": disp, "recorded": admit})
+        elif mtype == "ADT^A03":
+            ensure_patient(mrn, seg, cid)
+            visit = field(seg, "PV1", 19)
+            dis = parse_ts(field(seg, "PV1", 45)) or parse_ts(field(seg, "EVN", 2))
+            enc = encounters.get(visit)
+            if enc is None:
+                enc = {"visit": visit, "mrn": mrn,
+                       "admit": parse_ts(field(seg, "PV1", 44)),
+                       "discharge": None, "location": "", "repaired": False}
+                encounters[visit] = enc
+                log.append({"level": "warning", "control_id": cid,
+                            "issue": f"A03 without prior A01 for visit {visit}; encounter created from PV1"})
+            if enc["admit"] and dis and dis < enc["admit"]:
+                stats["repairs"] += 1
+                enc["repaired"] = True
+                log.append({"level": "warning", "control_id": cid,
+                            "issue": f"out-of-order discharge for visit {visit}: "
+                                     f"discharge {iso(dis)} before admit {iso(enc['admit'])}; "
+                                     "visit end repaired to admit time"})
+                dis = enc["admit"]
+            enc["discharge"] = dis
+        elif mtype == "ORU^R01":
+            if mrn not in patients:
+                ensure_patient(mrn, seg, cid)
+                stats["oru_before_admission"] = stats.get("oru_before_admission", 0) + 1
+                log.append({"level": "info", "control_id": cid,
+                            "issue": f"ORU arrived before any ADT for {mrn} (out-of-order feed); patient held pending ADT"})
+            visit = field(seg, "PV1", 19) or None
+            for obx in seg.get("OBX", []):
+                def f(n):
+                    return obx[n].strip() if len(obx) > n else ""
+                code = component(f(3), 0)
+                disp = component(f(3), 1)
+                try:
+                    value = float(f(5))
+                except ValueError:
+                    log.append({"level": "error", "control_id": cid,
+                                "issue": f"OBX value not numeric for {code}; result skipped"})
+                    continue
+                unit = f(6)
+                if not unit:
+                    stats["missing_units"] += 1
+                    log.append({"level": "warning", "control_id": cid,
+                                "issue": f"OBX-6 unit missing for {code} ({mrn})"})
+                if code not in KNOWN_LOINC:
+                    stats["unknown_lab_codes"] += 1
+                    log.append({"level": "warning", "control_id": cid,
+                                "issue": f"unknown lab code {code} kept as local coding"})
+                labs.append({"mrn": mrn, "visit": visit, "code": code,
+                             "display": disp, "value": value, "unit": unit,
+                             "flag": f(8), "when": parse_ts(f(14)) or parse_ts(field(seg, "OBR", 7)),
+                             "control_id": cid})
+        else:
+            log.append({"level": "warning", "control_id": cid,
+                        "issue": f"unsupported message type {mtype}; ignored"})
+    # Stub = lab-only patient whose admission never arrived in the feed
+    for mrn, p in patients.items():
+        if mrn not in adt_patients:
+            p["stub"] = True
+            stats["stub_patients"] += 1
+            log.append({"level": "warning", "control_id": "",
+                        "issue": f"patient {mrn} has lab results but no ADT in feed; stub patient retained"})
+    return patients, encounters, labs, conditions, log, stats
+
+
+def to_fhir(patients, encounters, labs, conditions):
+    """Build FHIR R4 resources; returns (bundles_by_mrn, counts, problems)."""
+    bundles, problems = {}, []
+    counts = {"Patient": 0, "Encounter": 0, "Observation": 0, "Condition": 0}
+    enc_by_mrn = {}
+    for e in encounters.values():
+        enc_by_mrn.setdefault(e["mrn"], []).append(e)
+    lab_by_mrn, cond_by_mrn = {}, {}
+    for l in labs:
+        lab_by_mrn.setdefault(l["mrn"], []).append(l)
+    for c in conditions:
+        cond_by_mrn.setdefault(c["mrn"], []).append(c)
+
+    for mrn, p in patients.items():
+        entries = []
+        patient = {"resourceType": "Patient", "id": f"pat-{mrn}",
+                   "identifier": [{"system": "http://hospital.example/mrn", "value": mrn}],
+                   "gender": p["gender"]}
+        if p["family"]:
+            patient["name"] = [{"family": p["family"], "given": [p["given"]] if p["given"] else []}]
+        if p["birth_date"]:
+            patient["birthDate"] = p["birth_date"]
+        entries.append({"resource": patient}); counts["Patient"] += 1
+        for e in enc_by_mrn.get(mrn, []):
+            enc = {"resourceType": "Encounter", "id": f"enc-{e['visit']}",
+                   "status": "finished" if e["discharge"] else "in-progress",
+                   "class": {"system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+                             "code": "IMP", "display": "inpatient encounter"},
+                   "subject": {"reference": f"Patient/pat-{mrn}"},
+                   "period": {"start": iso(e["admit"]), "end": iso(e["discharge"])}}
+            entries.append({"resource": enc}); counts["Encounter"] += 1
+        for j, l in enumerate(lab_by_mrn.get(mrn, []), 1):
+            system = LOINC_SYSTEM if l["code"] in KNOWN_LOINC else LOCAL_SYSTEM
+            obs = {"resourceType": "Observation", "id": f"obs-{mrn}-{j}",
+                   "status": "final",
+                   "code": {"coding": [{"system": system, "code": l["code"],
+                                        "display": l["display"]}]},
+                   "subject": {"reference": f"Patient/pat-{mrn}"},
+                   "effectiveDateTime": iso(l["when"]),
+                   "valueQuantity": {"value": l["value"], "unit": l["unit"] or None,
+                                     "system": "http://unitsofmeasure.org",
+                                     "code": l["unit"] or None}}
+            if l["visit"]:
+                obs["encounter"] = {"reference": f"Encounter/enc-{l['visit']}"}
+            entries.append({"resource": obs}); counts["Observation"] += 1
+        for j, c in enumerate(cond_by_mrn.get(mrn, []), 1):
+            cond = {"resourceType": "Condition", "id": f"cond-{mrn}-{j}",
+                    "clinicalStatus": {"coding": [{
+                        "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+                        "code": "active"}]},
+                    "code": {"coding": [{"system": ICD10_SYSTEM, "code": c["code"],
+                                         "display": c["display"]}]},
+                    "subject": {"reference": f"Patient/pat-{mrn}"},
+                    "recordedDate": iso(c["recorded"])}
+            if c["visit"]:
+                cond["encounter"] = {"reference": f"Encounter/enc-{c['visit']}"}
+            entries.append({"resource": cond}); counts["Condition"] += 1
+        bundles[mrn] = {"resourceType": "Bundle", "type": "collection", "entry": entries}
+
+    # Structural validation: required fields + resolvable references
+    for mrn, bundle in bundles.items():
+        ids = {e["resource"]["id"] for e in bundle["entry"]}
+        for e in bundle["entry"]:
+            r = e["resource"]
+            if r["resourceType"] == "Observation" and "code" not in r:
+                problems.append(f"{r['id']}: Observation without code")
+            for key in ("subject", "encounter"):
+                ref = r.get(key, {}).get("reference", "")
+                if ref and ref.split("/")[-1] not in ids:
+                    problems.append(f"{r['id']}: unresolved {key} reference {ref}")
+            if r["resourceType"] == "Encounter" and not r["period"]["start"]:
+                problems.append(f"{r['id']}: Encounter without period.start")
+    return bundles, counts, problems
+
+
+def write_samples(bundles, out_dir, n=5):
+    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    for mrn in sorted(bundles)[:n]:
+        (out / f"bundle_{mrn}.json").write_text(json.dumps(bundles[mrn], indent=1))

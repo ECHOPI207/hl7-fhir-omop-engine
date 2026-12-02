@@ -1,0 +1,193 @@
+{
+ "resourceType": "Bundle",
+ "type": "collection",
+ "entry": [
+  {
+   "resource": {
+    "resourceType": "Patient",
+    "id": "pat-MRN000005",
+    "identifier": [
+     {
+      "system": "http://hospital.example/mrn",
+      "value": "MRN000005"
+     }
+    ],
+    "gender": "male",
+    "name": [
+     {
+      "family": "SMITH",
+      "given": [
+       "KARIM"
+      ]
+     }
+    ],
+    "birthDate": "1984-07-20"
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Encounter",
+    "id": "enc-V000005",
+    "status": "finished",
+    "class": {
+     "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+     "code": "IMP",
+     "display": "inpatient encounter"
+    },
+    "subject": {
+     "reference": "Patient/pat-MRN000005"
+    },
+    "period": {
+     "start": "2025-05-16T12:00:00Z",
+     "end": "2025-05-25T12:00:00Z"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-MRN000005-1",
+    "status": "final",
+    "code": {
+     "coding": [
+      {
+       "system": "http://hospital.example/local-lab-codes",
+       "code": "XYZ-999",
+       "display": "Local assay X"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/pat-MRN000005"
+    },
+    "effectiveDateTime": "2025-05-17T14:00:00Z",
+    "valueQuantity": {
+     "value": 0.78,
+     "unit": "mg/dL",
+     "system": "http://unitsofmeasure.org",
+     "code": "mg/dL"
+    },
+    "encounter": {
+     "reference": "Encounter/enc-V000005"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-MRN000005-2",
+    "status": "final",
+    "code": {
+     "coding": [
+      {
+       "system": "http://hospital.example/local-lab-codes",
+       "code": "XYZ-999",
+       "display": "Local assay X"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/pat-MRN000005"
+    },
+    "effectiveDateTime": "2025-05-16T14:00:00Z",
+    "valueQuantity": {
+     "value": 12.7,
+     "unit": "g/dL",
+     "system": "http://unitsofmeasure.org",
+     "code": "g/dL"
+    },
+    "encounter": {
+     "reference": "Encounter/enc-V000005"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-MRN000005-3",
+    "status": "final",
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "6690-2",
+       "display": "Leukocytes"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/pat-MRN000005"
+    },
+    "effectiveDateTime": "2025-05-16T14:00:00Z",
+    "valueQuantity": {
+     "value": 10.7,
+     "unit": "10^9/L",
+     "system": "http://unitsofmeasure.org",
+     "code": "10^9/L"
+    },
+    "encounter": {
+     "reference": "Encounter/enc-V000005"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Observation",
+    "id": "obs-MRN000005-4",
+    "status": "final",
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "2951-2",
+       "display": "Sodium"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/pat-MRN000005"
+    },
+    "effectiveDateTime": "2025-05-16T14:00:00Z",
+    "valueQuantity": {
+     "value": 146.0,
+     "unit": "mmol/L",
+     "system": "http://unitsofmeasure.org",
+     "code": "mmol/L"
+    },
+    "encounter": {
+     "reference": "Encounter/enc-V000005"
+    }
+   }
+  },
+  {
+   "resource": {
+    "resourceType": "Condition",
+    "id": "cond-MRN000005-1",
+    "clinicalStatus": {
+     "coding": [
+      {
+       "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+       "code": "active"
+      }
+     ]
+    },
+    "code": {
+     "coding": [
+      {
+       "system": "http://hl7.org/fhir/sid/icd-10-cm",
+       "code": "K35",
+       "display": "Acute appendicitis"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "Patient/pat-MRN000005"
+    },
+    "recordedDate": "2025-05-16T12:00:00Z",
+    "encounter": {
+     "reference": "Encounter/enc-V000005"
+    }
+   }
+  }
+ ]
+}

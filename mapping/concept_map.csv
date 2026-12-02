@@ -1,0 +1,24 @@
+source_code,source_vocabulary,source_name,omop_concept_id,omop_concept_name,mapping_basis
+4548-4,LOINC,Hemoglobin A1c/Hemoglobin.total in Blood,3004410,Hemoglobin A1c/Hemoglobin.total in Blood,verified against public OMOP references
+2345-7,LOINC,Glucose [Mass/volume] in Serum or Plasma,3004501,Glucose [Mass/volume] in Serum or Plasma,standard OMOP vocabulary; re-verify in Athena before production
+2160-0,LOINC,Creatinine [Mass/volume] in Serum or Plasma,3016723,Creatinine [Mass/volume] in Serum or Plasma,verified against public OMOP references
+2951-2,LOINC,Sodium [Moles/volume] in Serum or Plasma,3019550,Sodium [Moles/volume] in Serum or Plasma,standard OMOP vocabulary; re-verify in Athena before production
+2823-3,LOINC,Potassium [Moles/volume] in Serum or Plasma,3023103,Potassium [Moles/volume] in Serum or Plasma,standard OMOP vocabulary; re-verify in Athena before production
+718-7,LOINC,Hemoglobin [Mass/volume] in Blood,3000963,Hemoglobin [Mass/volume] in Blood,verified against public OMOP references
+6690-2,LOINC,Leukocytes [#/volume] in Blood by Automated count,3010813,Leukocytes [#/volume] in Blood by Automated count,standard OMOP vocabulary; re-verify in Athena before production
+2093-3,LOINC,Cholesterol [Mass/volume] in Serum or Plasma,3007070,Cholesterol [Mass/volume] in Serum or Plasma,standard OMOP vocabulary; re-verify in Athena before production
+XYZ-999,LOCAL,Local assay X,0,No matching concept,unmapped local code; source preserved and flagged
+E11,ICD10CM,Type 2 diabetes mellitus,201826,Type 2 diabetes mellitus,verified against public OMOP references
+I10,ICD10CM,Essential hypertension,320128,Essential hypertension,standard OMOP vocabulary; re-verify in Athena before production
+J18,ICD10CM,Pneumonia,255848,Pneumonia,standard OMOP vocabulary; re-verify in Athena before production
+I50,ICD10CM,Heart failure,316139,Heart failure,standard OMOP vocabulary; re-verify in Athena before production
+N18,ICD10CM,Chronic kidney disease,0,No matching concept,not asserted without Athena verification; source preserved and flagged
+K35,ICD10CM,Acute appendicitis,0,No matching concept,not asserted without Athena verification; source preserved and flagged
+%,UCUM,percent,8554,percent,verified against public OMOP references
+mg/dL,UCUM,milligram per deciliter,8840,milligram per deciliter,standard OMOP vocabulary; re-verify in Athena before production
+mmol/L,UCUM,millimole per liter,8753,millimole per liter,standard OMOP vocabulary; re-verify in Athena before production
+g/dL,UCUM,gram per deciliter,8713,gram per deciliter,standard OMOP vocabulary; re-verify in Athena before production
+10^9/L,UCUM,10^9 per liter,0,No matching concept,unit concept not asserted; source unit preserved
+M,GENDER,Male,8507,MALE,OMOP standard gender concept
+F,GENDER,Female,8532,FEMALE,OMOP standard gender concept
+IMP,VISIT,Inpatient visit,9201,Inpatient Visit,OMOP standard visit concept

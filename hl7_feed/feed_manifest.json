@@ -1,0 +1,16 @@
+{
+ "seed": 42,
+ "patients_generated": 200,
+ "messages_total": 773,
+ "edge_cases": {
+  "duplicates": 8,
+  "out_of_order_discharge": 3,
+  "missing_dob": 2,
+  "missing_gender": 2,
+  "unknown_lab_code": 7,
+  "missing_units": 3,
+  "malformed_no_pid": 2,
+  "unknown_patient_oru": 3
+ },
+ "note": "Synthetic feed simulating an EHR interface engine; no real patient data."
+}

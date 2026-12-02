@@ -1,0 +1,73 @@
+"""Run the full HL7 → FHIR → OMOP pipeline and write summary + logs."""
+import csv
+import json
+from pathlib import Path
+
+from dq_checks import run_checks
+from to_fhir import build_canonical, to_fhir, write_samples
+from to_omop import build_omop, load_concept_map, write_omop
+
+HERE = Path(__file__).parent
+
+
+def main():
+    feed = (HERE / "hl7_feed" / "feed.hl7").read_text()
+    manifest = json.loads((HERE / "hl7_feed" / "feed_manifest.json").read_text())
+    patients, encounters, labs, conditions, log, stats = build_canonical(feed)
+    bundles, fhir_counts, problems = to_fhir(patients, encounters, labs, conditions)
+    write_samples(bundles, HERE / "fhir_bundles", n=5)
+    concept_map = load_concept_map()
+    tables = build_omop(patients, encounters, labs, conditions, concept_map)
+    write_omop(tables)
+    checks, coverage, cohorts = run_checks()
+
+    with open(HERE / "error_log.csv", "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["level", "control_id", "issue"])
+        w.writeheader(); w.writerows(log)
+
+    omop_counts = {k: len(v) for k, v in tables.items()}
+    reconciliation = {
+        "hl7_messages_in_feed": stats["messages_total"],
+        "duplicates_skipped": stats["duplicates_skipped"],
+        "rejected": stats["rejected"],
+        "processed": stats["messages_total"] - stats["duplicates_skipped"] - stats["rejected"],
+        "canonical_patients": len(patients),
+        "canonical_encounters": len(encounters),
+        "canonical_labs": len(labs),
+        "canonical_conditions": len(conditions),
+        "fhir_resources": fhir_counts,
+        "omop_rows": omop_counts,
+        "fhir_equals_canonical": (
+            fhir_counts["Patient"] == len(patients)
+            and fhir_counts["Encounter"] == len(encounters)
+            and fhir_counts["Observation"] == len(labs)
+            and fhir_counts["Condition"] == len(conditions)),
+        "omop_equals_canonical": (
+            omop_counts["person"] == len(patients)
+            and omop_counts["visit_occurrence"] == len(encounters)
+            and omop_counts["measurement"] == len(labs)
+            and omop_counts["condition_occurrence"] == len(conditions)),
+    }
+    summary = {
+        "feed_manifest": manifest,
+        "engine_stats": stats,
+        "reconciliation": reconciliation,
+        "fhir_validation_problems": problems,
+        "dq_checks": checks,
+        "concept_coverage": coverage,
+        "cohorts": cohorts,
+        "error_log_entries": len(log),
+        "unmapped_codes": sorted({l["code"] for l in labs
+                                  if (("LOINC", l["code"]) not in concept_map
+                                      or concept_map[("LOINC", l["code"])]["omop_concept_id"] == "0")}),
+    }
+    (HERE / "summary.json").write_text(json.dumps(summary, indent=1))
+    print(json.dumps({k: summary[k] for k in
+                      ("engine_stats", "reconciliation", "concept_coverage", "cohorts")},
+                     indent=1))
+    print("DQ:", [(c["check"], c["failures"], c["passed"]) for c in checks])
+    print("FHIR problems:", problems)
+
+
+if __name__ == "__main__":
+    main()
