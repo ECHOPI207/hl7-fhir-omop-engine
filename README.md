@@ -1,5 +1,7 @@
 # HL7 → FHIR → OMOP Interoperability Engine
 
+[![CI](https://github.com/ECHOPI207/hl7-fhir-omop-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/ECHOPI207/hl7-fhir-omop-engine/actions/workflows/ci.yml)
+
 773 HL7 messages in; exact reconciliation out: 203 persons, 200 visits, 926 measurements.
 
 ## What it does
