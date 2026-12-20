@@ -4,3 +4,7 @@ __pycache__/
 .venv/
 *.sqlite-journal
 .DS_Store
+
+inbox.hl7
+ingestion.db
+accepted.hl7

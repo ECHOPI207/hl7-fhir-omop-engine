@@ -7,6 +7,8 @@ Each received message is answered with an HL7 ACK:
   AR  application reject  - not a usable HL7 message (no MSH or no MSH-10)
 
 Run a receiver:   python mllp.py serve --port 2575 --inbox inbox.hl7
+  or, recording every message in the ingestion ledger and DLQ:
+                  python mllp.py serve --port 2575 --db ingestion.db
 Send a feed:      python mllp_sender.py hl7_feed/feed.hl7 --port 2575
 """
 import argparse
@@ -137,8 +139,14 @@ def main():
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=2575)
     s.add_argument("--inbox", default="inbox.hl7", help="accepted messages are appended here")
+    s.add_argument("--db", help="record every message in this ingestion ledger (see ingest.py)")
     args = ap.parse_args()
-    asyncio.run(MLLPServer(inbox=args.inbox).serve_forever(args.host, args.port))
+    handler = default_handler
+    if args.db:
+        from ingest import Ledger
+        handler = Ledger(args.db).ingest   # idempotent: duplicates are ACKed, stored once
+    asyncio.run(MLLPServer(handler=handler, inbox=None if args.db else args.inbox)
+                .serve_forever(args.host, args.port))
 
 
 if __name__ == "__main__":

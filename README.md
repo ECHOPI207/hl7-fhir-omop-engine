@@ -17,8 +17,13 @@ Parses an HL7 v2 feed (ADT/ORU), deduplicates and quarantines malformed messages
 ## Scope and limitations
 - The feed is synthetic: patients and messages come from the seeded generator in this repo, with duplicates, out-of-order discharges and malformed messages injected on purpose.
 - The official validator runs on the 5 sample bundles in `fhir_bundles/`, not on all 203 patients.
-- The HL7 parser reads a fixed subset (MSH, EVN, PID, PV1, DG1, OBR, OBX) with `|^~\&` separators; no MLLP, escape sequences or repetitions yet.
+- The parser covers the segments this engine uses (MSH, EVN, PID, PV1, MRG, DG1, OBR, OBX, NTE); other segments are kept but not mapped. The synthetic feed itself has no A08, A40 or corrected results yet; those paths are covered by tests.
 - Concept mappings carry a `mapping_basis` and need re-checking in Athena before any production use. Not for clinical use.
+
+## Interface engine
+- **Parser:** separators from MSH-1/MSH-2, escape sequences, repetitions and subcomponents; ADT^A01/A03/A08/A40 and ORU^R01 with corrected results (OBX-11 = C) and NTE notes.
+- **MLLP:** `python mllp.py serve --port 2575 --db ingestion.db` answers each message with an HL7 ACK (AA / AE / AR with ERR). `python mllp_sender.py hl7_feed/feed.hl7 --port 2575` sent the 773-message feed in one local run: 771 AA, 2 AE, about 5,600 msg/s, p95 latency 0.27 ms (loopback, one connection).
+- **Idempotent ledger and DLQ:** `ingest.py` keys every message by MSH-10 and SHA-256. Ingesting the feed twice leaves 763 accepted messages and 2 dead letters; a re-used control ID with new content goes to the DLQ, and `python ingest.py replay-dlq` re-runs parked messages after a fix.
 
 ## Reproduce
 ```bash

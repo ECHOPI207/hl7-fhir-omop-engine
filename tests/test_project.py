@@ -350,3 +350,48 @@ def test_40_whole_feed_over_mllp_gets_one_ack_per_message():
     acks = _round_trip(feed)
     assert len(acks) == len(feed)
     assert all(field(parse_message(a), "MSA", 1) in ("AA", "AE") for a in acks)
+
+
+# --- Idempotent ingestion ledger and dead-letter queue ----------------------
+
+def test_41_ingesting_the_feed_twice_changes_nothing():
+    from ingest import Ledger
+    feed = (HERE / "hl7_feed" / "feed.hl7").read_text()
+    ledger = Ledger()
+    ledger.ingest_feed(feed)
+    first = ledger.counts()
+    ledger.ingest_feed(feed)
+    second = ledger.counts()
+    assert first["accepted"] == second["accepted"] == 763
+    assert first["dead_letter_pending"] == second["dead_letter_pending"] == 2
+    assert second["duplicates"] == first["duplicates"] + len(split_feed(feed))
+
+
+def test_42_accepted_messages_give_the_same_canonical_model():
+    from ingest import Ledger
+    feed = (HERE / "hl7_feed" / "feed.hl7").read_text()
+    ledger = Ledger()
+    ledger.ingest_feed(feed)
+    a, b = build_canonical(ledger.accepted_feed()), build_canonical(feed)
+    assert [len(x) for x in a[:4]] == [len(x) for x in b[:4]]
+
+
+def test_43_control_id_reuse_goes_to_the_dlq():
+    from ingest import Ledger
+    ledger = Ledger()
+    assert ledger.ingest(A01) == ("AA", "accepted")
+    changed = A01.replace("DOE^JOHN", "DOE^JANE")
+    assert ledger.ingest(changed) == ("AE", "dead_letter")
+    assert ledger.counts()["dead_letter_pending"] == 1
+
+
+def test_44_replay_dlq_after_a_fix():
+    from ingest import Ledger
+    from mllp import default_handler
+    ledger = Ledger()
+    no_pid = NO_PID.replace("T004", "T404")
+    assert ledger.ingest(no_pid)[1] == "dead_letter"
+    assert ledger.replay_dlq() == 0                       # still bad: stays queued
+    assert ledger.replay_dlq(handler=lambda m: ("AA", "")) == 1   # e.g. a rule change
+    assert ledger.counts()["dead_letter_pending"] == 0
+    ledger.handler = default_handler
