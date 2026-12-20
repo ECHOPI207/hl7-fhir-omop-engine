@@ -38,7 +38,10 @@ jobs:
           ATHENA_DIR: ./tests/fixtures/mini_athena
         run: |
           sudo chmod -R a+w omop
-          docker compose -f docker-compose.omop.yml up --build --exit-code-from dqd
+          docker compose -f docker-compose.omop.yml up -d db
+          docker compose -f docker-compose.omop.yml run --rm --build load
+          docker compose -f docker-compose.omop.yml run --rm --build --no-deps dqd
+          docker compose -f docker-compose.omop.yml down
       - name: Results
         if: always()
         run: |

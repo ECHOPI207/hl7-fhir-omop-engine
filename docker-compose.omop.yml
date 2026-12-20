@@ -1,6 +1,10 @@
 # OMOP CDM v5.4 on PostgreSQL with a real OHDSI Athena vocabulary, then DQD.
 #
-#   ATHENA_DIR=/path/to/athena_download docker compose -f docker-compose.omop.yml up --build --exit-code-from dqd
+#   export ATHENA_DIR=/path/to/athena_download      # PowerShell: $env:ATHENA_DIR="C:\path\to\athena"
+#   docker compose -f docker-compose.omop.yml up -d db
+#   docker compose -f docker-compose.omop.yml run --rm --build load
+#   docker compose -f docker-compose.omop.yml run --rm --build --no-deps dqd
+#   docker compose -f docker-compose.omop.yml down
 #
 # Results land in ./omop: postgres_load_report.json and dqd/ (dqd_results.json, dqd_summary.json).
 services:
