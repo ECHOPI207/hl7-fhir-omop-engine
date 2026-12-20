@@ -1,0 +1,41 @@
+# OMOP CDM v5.4 on PostgreSQL with a real OHDSI Athena vocabulary, then DQD.
+#
+#   ATHENA_DIR=/path/to/athena_download docker compose -f docker-compose.omop.yml up --build --exit-code-from dqd
+#
+# Results land in ./omop: postgres_load_report.json and dqd/ (dqd_results.json, dqd_summary.json).
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: omop
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 20
+  load:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ${ATHENA_DIR:-./athena}:/vocab:ro
+      - ./omop:/out
+    command: >
+      sh -c "python run_pipeline.py --vocab /vocab &&
+             python omop_postgres.py --dsn postgresql://postgres:postgres@db:5432/omop
+             --vocab /vocab --fk --report /out/postgres_load_report.json"
+  dqd:
+    build: ./dqd
+    depends_on:
+      load:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: omop
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      DQD_OUTPUT: /out/dqd
+    volumes:
+      - ./omop:/out

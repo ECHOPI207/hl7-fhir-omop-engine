@@ -59,6 +59,16 @@ failed <- checks[checks$failed == 1, c("checkName", "cdmTableName", "cdmFieldNam
                                        "conceptId", "numViolatedRows", "pctViolatedRows")]
 cat("\nFailed checks:", nrow(failed), "\n")
 if (nrow(failed) > 0) print(failed, row.names = FALSE)
+summary <- list(
+  vocabulary_version = DatabaseConnector::renderTranslateQuerySql(
+    DatabaseConnector::connect(connection_details),
+    "SELECT vocabulary_version FROM @schema.cdm_source", schema = schema)[[1]][1],
+  overview = as.list(as.data.frame(overview)),
+  failed = failed
+)
+jsonlite::write_json(summary, file.path(output_folder, "dqd_summary.json"),
+                     auto_unbox = TRUE, pretty = TRUE, na = "null")
+
 errors <- checks[!is.na(checks$error) & checks$error != "", c("checkName", "cdmTableName", "error")]
 cat("\nChecks that could not run:", nrow(errors), "\n")
 if (nrow(errors) > 0) print(head(errors, 20), row.names = FALSE)

@@ -31,47 +31,16 @@ jobs:
         run: python -m pytest
   omop-postgres-dqd:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: omop
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      PGHOST: localhost
-      PGPORT: "5432"
-      PGDATABASE: omop
-      PGUSER: postgres
-      PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Build the CDM with the test vocabulary
-        run: |
-          pip install -r requirements.txt
-          python run_pipeline.py --vocab tests/fixtures/mini_athena
-      - name: Load into PostgreSQL with OHDSI DDL, keys and foreign keys
-        run: |
-          python omop_postgres.py --dsn postgresql://postgres:postgres@localhost:5432/omop \
-            --vocab tests/fixtures/mini_athena --fk --report postgres_load_report.json
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          use-public-rspm: true
-      - name: Install OHDSI Data Quality Dashboard
+      - name: docker-compose.omop.yml with the test vocabulary (load, keys, FKs, DQD)
         env:
-          GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+          ATHENA_DIR: ./tests/fixtures/mini_athena
         run: |
-          sudo R CMD javareconf
-          Rscript -e 'install.packages(c("remotes", "DatabaseConnector", "SqlRender", "ParallelLogger", "dplyr", "jsonlite", "rJava", "plyr", "stringr", "rlang", "tidyselect", "readr", "magrittr"))'
-          Rscript -e 'remotes::install_github("OHDSI/DataQualityDashboard@v2.9.1", upgrade = "never")'
-      - name: Run DQD
-        run: Rscript dqd/run_dqd.R
+          sudo chmod -R a+w omop
+          docker compose -f docker-compose.omop.yml up --build --exit-code-from dqd
+      - name: Results
+        if: always()
+        run: |
+          cat omop/postgres_load_report.json
+          cat omop/dqd/dqd_summary.json
