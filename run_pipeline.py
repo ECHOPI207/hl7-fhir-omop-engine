@@ -31,7 +31,8 @@ def main(argv=None):
 
     with open(HERE / "error_log.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=["level", "control_id", "issue"])
-        w.writeheader(); w.writerows(log)
+        w.writeheader()
+        w.writerows(log)
 
     omop_counts = {k: len(v) for k, v in tables.items()}
     reconciliation = {

@@ -178,7 +178,8 @@ def build_omop(patients, encounters, labs, conditions, concept_map):
 
 
 def write_omop(tables, out_dir=HERE / "omop", ddl=HERE / "omop_ddl.sql"):
-    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
     for name, rows in tables.items():
         if not rows:
             continue
@@ -201,4 +202,5 @@ def write_omop(tables, out_dir=HERE / "omop", ddl=HERE / "omop_ddl.sql"):
         con.executemany(
             f"INSERT INTO {name} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
             [[r[c] for c in cols] for r in rows])
-    con.commit(); con.close()
+    con.commit()
+    con.close()

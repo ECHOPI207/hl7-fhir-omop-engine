@@ -3,25 +3,28 @@ import json
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
-from reportlab.platypus import (Image, Paragraph, SimpleDocTemplate, Spacer,
-                                Table, TableStyle)
+from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 HERE = Path(__file__).parent
-FIG = HERE / "figures"; FIG.mkdir(exist_ok=True)
+FIG = HERE / "figures"
+FIG.mkdir(exist_ok=True)
 NAVY, TEAL, GREY, RUST = "#14304d", "#1b7f7a", "#5a6b7a", "#b4552d"
 plt.rcParams.update({"font.size": 10, "axes.edgecolor": GREY, "text.color": NAVY,
                      "axes.labelcolor": NAVY, "xtick.color": NAVY, "ytick.color": NAVY})
 
 
 def save(fig, name):
-    fig.tight_layout(); fig.savefig(FIG / name, dpi=200); plt.close(fig)
+    fig.tight_layout()
+    fig.savefig(FIG / name, dpi=200)
+    plt.close(fig)
 
 
 def main():
@@ -30,7 +33,9 @@ def main():
 
     # Flow diagram
     fig, ax = plt.subplots(figsize=(7.6, 3.2))
-    ax.set_xlim(0, 10); ax.set_ylim(0, 3); ax.axis("off")
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 3)
+    ax.axis("off")
     boxes = [(0.2, f"HL7 v2 feed\n{r['hl7_messages_in_feed']} messages\nA01/A03 · ORU"),
              (2.7, f"Canonical\n{r['canonical_patients']} patients\n{r['canonical_labs']} labs"),
              (5.2, f"FHIR R4\n{r['fhir_resources']['Patient']} Pat · {r['fhir_resources']['Observation']} Obs\n{r['fhir_resources']['Encounter']} Enc · {r['fhir_resources']['Condition']} Cond"),
@@ -68,7 +73,8 @@ def main():
     labels = ["Measurement\n(LOINC)", "Condition\n(ICD-10→SNOMED)"]
     vals = [cov["measurement_concept_coverage_pct"], cov["condition_concept_coverage_pct"]]
     ax.bar(labels, vals, color=[TEAL, "#3d6e9e"], width=0.5)
-    ax.set_ylim(0, 105); ax.set_ylabel("mapped to standard concept %")
+    ax.set_ylim(0, 105)
+    ax.set_ylabel("mapped to standard concept %")
     for i, v in enumerate(vals):
         ax.text(i, v + 1.5, f"{v}%", ha="center", fontweight="bold")
     ax.set_title("Vocabulary mapping coverage (concept_id ≠ 0)", loc="left", fontweight="bold")

@@ -19,7 +19,7 @@ import argparse
 import hashlib
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from hl7_parser import control_id, parse_message, split_feed
@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS dead_letter_queue (
 
 
 def now():
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def normalise(message):
@@ -70,6 +70,15 @@ class Ledger:
         self.con = sqlite3.connect(db_path)
         self.con.executescript(SCHEMA)
         self.handler = handler
+
+    def close(self):
+        self.con.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
 
     def _log(self, cid, sha, status, reason=None):
         self.con.execute("INSERT INTO ingestion_ledger (control_id, sha256, received_at, status, reason)"

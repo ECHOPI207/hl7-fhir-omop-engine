@@ -40,6 +40,14 @@ python run_pipeline.py      # HL7 -> FHIR -> OMOP + reconciliation + data-qualit
 python -m pytest tests/ -q  # verification tests
 ```
 
+## Development
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+ruff check . && mypy && python -m pytest      # lint, type check, tests with coverage gate
+docker build -t app . && docker run --rm app  # same run in a container
+```
+CI runs these on every push, plus the official HL7 FHIR Validator. Design decisions are recorded in `docs/adr/`.
+
 ## Layout
 - `hl7_parser.py`, `to_fhir.py`, `to_omop.py` — the three stages
 - `mapping/` — code-system mappings; `hl7_feed/` — input feed; `fhir_bundles/`, `omop/` — outputs

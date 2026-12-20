@@ -5,7 +5,7 @@ which is what an interface-engine review needs.
 """
 import os
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 # HL7 v2 DTM values may carry a UTC offset (e.g. 20250318170000+0200). When
@@ -42,7 +42,7 @@ def parse_ts(value):
         tz = timezone(timedelta(minutes=minutes))
     else:
         tz = SOURCE_TZ
-    return dt.replace(tzinfo=tz).astimezone(timezone.utc).replace(tzinfo=None)
+    return dt.replace(tzinfo=tz).astimezone(UTC).replace(tzinfo=None)
 
 
 def split_feed(text):
@@ -87,7 +87,7 @@ def parse_message(text):
     belong to the segment before them.
     """
     fs, enc = encoding_characters(text)
-    translate = str.maketrans(dict(zip(enc, STANDARD_ENCODING)))
+    translate = str.maketrans(dict(zip(enc, STANDARD_ENCODING, strict=True)))
     segments = {"_order": []}
     for raw in text.replace("\r\n", "\r").replace("\n", "\r").split("\r"):
         raw = raw.strip()

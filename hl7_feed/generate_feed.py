@@ -116,9 +116,11 @@ def main():
 
         dob_s, gen_s = dob.strftime("%Y%m%d"), gender
         if i in (17, 88):
-            dob_s = ""; edge["missing_dob"] += 1
+            dob_s = ""
+            edge["missing_dob"] += 1
         if i in (43, 150):
-            gen_s = ""; edge["missing_gender"] += 1
+            gen_s = ""
+            edge["missing_gender"] += 1
 
         a01 = [msh("ADT^A01", admit),
                seg("EVN", {1: "A01", 2: ts(admit)}),
@@ -152,7 +154,8 @@ def main():
                     code, disp = "XYZ-999", "Local assay X"
                     edge["unknown_lab_code"] += 1
                 if i in (9, 77) and k == 1:
-                    unit = ""; edge["missing_units"] += 1
+                    unit = ""
+                    edge["missing_units"] += 1
                 lines.append(seg("OBX", {1: k, 2: "NM", 3: f"{code}^{disp}^LN",
                                          5: val, 6: unit, 7: ref, 8: flag,
                                          11: "F", 14: ts(when)}))
@@ -170,7 +173,8 @@ def main():
 
     # Duplicates: resend 8 earlier A01 messages verbatim (same control ID)
     for dup in dup_candidates[:8]:
-        messages.append(dup); edge["duplicates"] += 1
+        messages.append(dup)
+        edge["duplicates"] += 1
     # Malformed: two messages without PID
     for j in range(2):
         when = base + timedelta(days=180 + j)

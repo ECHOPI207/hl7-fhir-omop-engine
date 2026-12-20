@@ -154,6 +154,7 @@ def test_20_all_dq_checks_within_thresholds(summary):
 def test_21_sqlite_measurement_count_matches(summary):
     con = sqlite3.connect(HERE / "omop" / "omop.db")
     n = con.execute("SELECT COUNT(*) FROM measurement").fetchone()[0]
+    con.close()
     assert n == summary["reconciliation"]["omop_rows"]["measurement"]
 
 
@@ -317,6 +318,7 @@ def test_37_nte_note_attaches_to_its_result():
 
 def _round_trip(messages):
     import asyncio
+
     from mllp import MLLPServer, send
 
     async def go():
@@ -354,10 +356,25 @@ def test_40_whole_feed_over_mllp_gets_one_ack_per_message():
 
 # --- Idempotent ingestion ledger and dead-letter queue ----------------------
 
+_open_ledgers = []
+
+
+def request_close(ledger):
+    _open_ledgers.append(ledger)
+
+
+@pytest.fixture(autouse=True)
+def _close_ledgers():
+    yield
+    while _open_ledgers:
+        _open_ledgers.pop().close()
+
+
 def test_41_ingesting_the_feed_twice_changes_nothing():
     from ingest import Ledger
     feed = (HERE / "hl7_feed" / "feed.hl7").read_text()
     ledger = Ledger()
+    request_close(ledger)
     ledger.ingest_feed(feed)
     first = ledger.counts()
     ledger.ingest_feed(feed)
@@ -371,6 +388,7 @@ def test_42_accepted_messages_give_the_same_canonical_model():
     from ingest import Ledger
     feed = (HERE / "hl7_feed" / "feed.hl7").read_text()
     ledger = Ledger()
+    request_close(ledger)
     ledger.ingest_feed(feed)
     a, b = build_canonical(ledger.accepted_feed()), build_canonical(feed)
     assert [len(x) for x in a[:4]] == [len(x) for x in b[:4]]
@@ -379,6 +397,7 @@ def test_42_accepted_messages_give_the_same_canonical_model():
 def test_43_control_id_reuse_goes_to_the_dlq():
     from ingest import Ledger
     ledger = Ledger()
+    request_close(ledger)
     assert ledger.ingest(A01) == ("AA", "accepted")
     changed = A01.replace("DOE^JOHN", "DOE^JANE")
     assert ledger.ingest(changed) == ("AE", "dead_letter")
@@ -389,6 +408,7 @@ def test_44_replay_dlq_after_a_fix():
     from ingest import Ledger
     from mllp import default_handler
     ledger = Ledger()
+    request_close(ledger)
     no_pid = NO_PID.replace("T004", "T404")
     assert ledger.ingest(no_pid)[1] == "dead_letter"
     assert ledger.replay_dlq() == 0                       # still bad: stays queued
@@ -411,6 +431,7 @@ def test_45_omop_tables_are_typed_and_enforce_required_fields():
                     " measurement_date, measurement_type_concept_id, value_as_number)"
                     " VALUES (999999, 1, 0, '2025-01-01', 32817, 'high')")   # STRICT: text in REAL
     con.rollback()
+    con.close()
 
 
 def test_46_visit_columns_use_cdm_v54_names(omop):

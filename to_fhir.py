@@ -1,7 +1,6 @@
 """HL7 v2 → canonical model → FHIR R4 resources, with an error/repair log."""
 import csv
 import json
-from datetime import datetime
 from pathlib import Path
 
 from hl7_parser import component, control_id, field, message_type, parse_message, parse_ts, split_feed
@@ -173,7 +172,8 @@ def build_canonical(feed_text):
                 ensure_patient(mrn, seg, cid)
                 stats["oru_before_admission"] = stats.get("oru_before_admission", 0) + 1
                 log.append({"level": "info", "control_id": cid,
-                            "issue": f"ORU arrived before any ADT for {mrn} (out-of-order feed); patient held pending ADT"})
+                            "issue": f"ORU arrived before any ADT for {mrn} "
+                                     "(out-of-order feed); patient held pending ADT"})
             visit = field(seg, "PV1", 19) or None
             last_lab = None
             for seg_name, obx in seg["_order"]:
@@ -186,7 +186,7 @@ def build_canonical(feed_text):
                     continue
                 last_lab = None
 
-                def f(n):
+                def f(n, obx=obx):
                     return obx[n].strip() if len(obx) > n else ""
                 code = component(f(3), 0)
                 disp = component(f(3), 1)
@@ -265,7 +265,8 @@ def to_fhir(patients, encounters, labs, conditions):
             patient["name"] = [{"family": p["family"], "given": [p["given"]] if p["given"] else []}]
         if p["birth_date"]:
             patient["birthDate"] = p["birth_date"]
-        entries.append({"resource": patient}); counts["Patient"] += 1
+        entries.append({"resource": patient})
+        counts["Patient"] += 1
         for e in enc_by_mrn.get(mrn, []):
             enc = {"resourceType": "Encounter", "id": f"enc-{e['visit']}",
                    "status": "finished" if e["discharge"] else "in-progress",
@@ -274,7 +275,8 @@ def to_fhir(patients, encounters, labs, conditions):
                    "subject": {"reference": f"Patient/pat-{mrn}"},
                    "period": drop_none({"start": iso(e["admit"]),
                                         "end": iso(e["discharge"])})}
-            entries.append({"resource": enc}); counts["Encounter"] += 1
+            entries.append({"resource": enc})
+            counts["Encounter"] += 1
         for j, l in enumerate(lab_by_mrn.get(mrn, []), 1):
             system = LOINC_SYSTEM if l["code"] in KNOWN_LOINC else LOCAL_SYSTEM
             obs = {"resourceType": "Observation", "id": f"obs-{mrn}-{j}",
@@ -296,7 +298,8 @@ def to_fhir(patients, encounters, labs, conditions):
                 obs["encounter"] = {"reference": f"Encounter/enc-{l['visit']}"}
             if l.get("notes"):
                 obs["note"] = [{"text": n} for n in l["notes"]]
-            entries.append({"resource": obs}); counts["Observation"] += 1
+            entries.append({"resource": obs})
+            counts["Observation"] += 1
         for j, c in enumerate(cond_by_mrn.get(mrn, []), 1):
             cond = {"resourceType": "Condition", "id": f"cond-{mrn}-{j}",
                     "clinicalStatus": {"coding": [{
@@ -310,7 +313,8 @@ def to_fhir(patients, encounters, labs, conditions):
                     **drop_none({"recordedDate": iso(c["recorded"])})}
             if c["visit"]:
                 cond["encounter"] = {"reference": f"Encounter/enc-{c['visit']}"}
-            entries.append({"resource": cond}); counts["Condition"] += 1
+            entries.append({"resource": cond})
+            counts["Condition"] += 1
         for e in entries:
             r = e["resource"]
             e["fullUrl"] = f"{FHIR_BASE}/{r['resourceType']}/{r['id']}"
@@ -319,7 +323,7 @@ def to_fhir(patients, encounters, labs, conditions):
                                   for e in entries]}
 
     # Structural validation: required fields + resolvable references
-    for mrn, bundle in bundles.items():
+    for bundle in bundles.values():
         ids = {e["resource"]["id"] for e in bundle["entry"]}
         for e in bundle["entry"]:
             r = e["resource"]
@@ -335,6 +339,7 @@ def to_fhir(patients, encounters, labs, conditions):
 
 
 def write_samples(bundles, out_dir, n=5):
-    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
     for mrn in sorted(bundles)[:n]:
         (out / f"bundle_{mrn}.json").write_text(json.dumps(bundles[mrn], indent=1))

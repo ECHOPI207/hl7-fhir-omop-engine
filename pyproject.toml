@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hl7-fhir-omop-engine"
+version = "0.3.0"
+description = "HL7 v2 interface engine: MLLP + ACK, idempotent ledger, FHIR R4 and OMOP CDM v5.4"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Mohamed Mostafa Mohamed" }]
+requires-python = ">=3.12"
+dependencies = [
+    "pandas>=2.2",
+    "matplotlib>=3.9",
+    "reportlab>=4.2",
+    "pypdf>=5.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.11"]
+
+[project.scripts]
+hl7-engine = "run_pipeline:main"
+hl7-mllp = "mllp:main"
+hl7-mllp-send = "mllp_sender:main"
+hl7-ingest = "ingest:main"
+
+[tool.setuptools]
+py-modules = ["hl7_parser", "to_fhir", "to_omop", "dq_checks", "run_pipeline", "mllp",
+              "mllp_sender", "ingest", "vocab", "build_report"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=hl7_parser --cov=to_fhir --cov=to_omop --cov=ingest --cov=mllp --cov=vocab --cov-fail-under=80"
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+files = ["hl7_parser.py", "to_fhir.py", "to_omop.py", "dq_checks.py", "run_pipeline.py", "mllp.py",
+         "mllp_sender.py", "ingest.py", "vocab.py", "build_report.py", "hl7_feed/generate_feed.py"]

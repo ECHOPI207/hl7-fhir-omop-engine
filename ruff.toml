@@ -1,0 +1,14 @@
+line-length = 110
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# E741: `l` for a lab row reads naturally next to `c` for a condition.
+# E731: one-line SQL helpers such as `q = lambda sql: ...` stay readable.
+ignore = ["E741", "E731"]
+
+[lint.per-file-ignores]
+# tests and scripts put the repo root on sys.path before importing it
+"tests/*" = ["E402", "E501"]
+# HTML/CSS and Markdown report templates keep their table rows on one line
+"build_report.py" = ["E501"]

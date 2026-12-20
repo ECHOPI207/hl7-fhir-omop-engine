@@ -13,7 +13,7 @@ Send a feed:      python mllp_sender.py hl7_feed/feed.hl7 --port 2575
 """
 import argparse
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from hl7_parser import component, control_id, field, message_type, parse_message
 
@@ -26,7 +26,7 @@ def frame(message: str) -> bytes:
 
 def unframe(buffer: bytes):
     """Split complete MLLP frames off a byte buffer; returns (messages, rest)."""
-    messages = []
+    messages: list[str] = []
     while True:
         start = buffer.find(START)
         end = buffer.find(END, start + 1)
@@ -39,7 +39,7 @@ def unframe(buffer: bytes):
 def build_ack(message: str, code: str, text: str = "") -> str:
     """HL7 v2.5.1 ACK for a received message (MSH + MSA, plus ERR on AE/AR)."""
     seg = parse_message(message) if message.lstrip().startswith("MSH") else {}
-    now = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+    now = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
     cid = control_id(seg) if seg else ""
     trigger = component(message_type(seg), 1) if seg else ""
     msh = "|".join([
