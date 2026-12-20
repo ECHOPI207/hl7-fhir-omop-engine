@@ -28,6 +28,16 @@ python run_pipeline.py --vocab /path/to/athena_download   # CONCEPT.csv + CONCEP
 ```
 source codes are found as their own concepts (source_concept_id filled) and followed through "Maps to", one row per standard target. `tests/fixtures/mini_athena/` is a small synthetic fixture in Athena's format for the tests, not Athena data.
 
+## OMOP on PostgreSQL
+```bash
+python omop_postgres.py --dsn postgresql://postgres@localhost:5432/omop \
+  --vocab /path/to/athena_download --fk
+Rscript dqd/run_dqd.R        # OHDSI Data Quality Dashboard on the loaded schema
+```
+`omop_postgres.py` creates every CDM v5.4 table with OHDSI's own PostgreSQL DDL (`omop_ddl/`, pinned commit), loads the Athena vocabulary files and the engine's output, adds a `cdm_source` row, then applies OHDSI's primary keys, indices and, with `--fk`, all 178 foreign keys. It then checks every concept column: a non-zero id must exist, be valid, be standard and sit in the expected domain. The result goes to `omop/postgres_load_report.json` and the exit code is non-zero on any failure.
+
+OHDSI's v5.4 key script has no primary key on `VOCABULARY` while its foreign keys point at it, so PostgreSQL refuses them; the loader adds that one key (see `omop_ddl/NOTICE.md`).
+
 ## Interface engine
 - **Parser:** separators from MSH-1/MSH-2, escape sequences, repetitions and subcomponents; ADT^A01/A03/A08/A40 and ORU^R01 with corrected results (OBX-11 = C) and NTE notes.
 - **MLLP:** `python mllp.py serve --port 2575 --db ingestion.db` answers each message with an HL7 ACK (AA / AE / AR with ERR). `python mllp_sender.py hl7_feed/feed.hl7 --port 2575` sent the 773-message feed in one local run: 771 AA, 2 AE, about 5,600 msg/s, p95 latency 0.27 ms (loopback, one connection).
@@ -50,6 +60,7 @@ CI runs these on every push, plus the official HL7 FHIR Validator. Design decisi
 
 ## Layout
 - `hl7_parser.py`, `to_fhir.py`, `to_omop.py` — the three stages
+- `omop_postgres.py`, `omop_ddl/`, `dqd/` — PostgreSQL load with the OHDSI DDL, and the DQD run
 - `mapping/` — code-system mappings; `hl7_feed/` — input feed; `fhir_bundles/`, `omop/` — outputs
 
 ---
