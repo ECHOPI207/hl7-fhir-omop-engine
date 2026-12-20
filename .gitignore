@@ -8,3 +8,6 @@ __pycache__/
 inbox.hl7
 ingestion.db
 accepted.hl7
+.coverage
+.mypy_cache/
+.ruff_cache/
