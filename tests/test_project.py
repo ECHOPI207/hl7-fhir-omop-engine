@@ -311,3 +311,42 @@ def test_37_nte_note_attaches_to_its_result():
     assert labs[0]["notes"] == ["Haemolysed sample, repeat advised per MSH protocol"]
     obs = first_observation(to_fhir(patients, encounters, labs, conditions)[0])
     assert obs["note"][0]["text"].startswith("Haemolysed")
+
+
+# --- MLLP transport and ACKs ------------------------------------------------
+
+def _round_trip(messages):
+    import asyncio
+    from mllp import MLLPServer, send
+
+    async def go():
+        server = MLLPServer()
+        port = await server.start("127.0.0.1", 0)
+        try:
+            return await send(messages, "127.0.0.1", port)
+        finally:
+            server.server.close()
+            await server.server.wait_closed()
+    return [ack for ack, _ in asyncio.run(go())]
+
+
+def test_38_mllp_framing_round_trip():
+    from mllp import frame, unframe
+    msgs, rest = unframe(frame(A01) + frame(NO_PID) + b"\x0bpartial")
+    assert msgs == [A01, NO_PID] and rest == b"\x0bpartial"
+
+
+def test_39_mllp_receiver_acks_aa_ae_ar():
+    acks = _round_trip([A01, NO_PID, "not an HL7 message"])
+    codes = [field(parse_message(a), "MSA", 1) for a in acks]
+    assert codes == ["AA", "AE", "AR"]
+    assert field(parse_message(acks[0]), "MSA", 2) == "T001"
+    assert field(parse_message(acks[0]), "MSH", 9) == "ACK^A01^ACK"
+    assert "PID" in field(parse_message(acks[1]), "ERR", 8)
+
+
+def test_40_whole_feed_over_mllp_gets_one_ack_per_message():
+    feed = split_feed((HERE / "hl7_feed" / "feed.hl7").read_text())
+    acks = _round_trip(feed)
+    assert len(acks) == len(feed)
+    assert all(field(parse_message(a), "MSA", 1) in ("AA", "AE") for a in acks)
