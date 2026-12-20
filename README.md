@@ -36,6 +36,15 @@ Rscript dqd/run_dqd.R        # OHDSI Data Quality Dashboard on the loaded schema
 ```
 `omop_postgres.py` creates every CDM v5.4 table with OHDSI's own PostgreSQL DDL (`omop_ddl/`, pinned commit), loads the Athena vocabulary files and the engine's output, adds a `cdm_source` row, then applies OHDSI's primary keys, indices and, with `--fk`, all 178 foreign keys. It then checks every concept column: a non-zero id must exist, be valid, be standard and sit in the expected domain. The result goes to `omop/postgres_load_report.json` and the exit code is non-zero on any failure.
 
+It also builds `condition_era` in the database with the OHDSI 30-day rule.
+
+With a real Athena download, one set of commands runs the whole thing in Docker (PostgreSQL 16, the load, then OHDSI DQD v2.9.1); see the header of `docker-compose.omop.yml`. Results land in `omop/postgres_load_report.json` and `omop/dqd/`.
+
+**CI result, test vocabulary only** (`tests/fixtures/mini_athena`): the load applies all OHDSI primary and foreign keys, every concept check passes, and DQD runs 2,340 checks: 2,326 pass (99.4%), 0 conformance and 0 plausibility failures. The 14 failures are all completeness:
+- 4 because the feed has no drugs, procedures or observations;
+- 3 because admit source, discharge disposition and condition status are not mapped yet;
+- 7 measure mapping coverage, which the 13-concept test vocabulary cannot show. These numbers are replaced by the real-Athena run once it is committed.
+
 OHDSI's v5.4 key script has no primary key on `VOCABULARY` while its foreign keys point at it, so PostgreSQL refuses them; the loader adds that one key (see `omop_ddl/NOTICE.md`).
 
 ## Interface engine
