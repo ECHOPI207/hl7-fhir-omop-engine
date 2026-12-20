@@ -2,7 +2,7 @@
 
 ## Question
 Can one engine take a raw HL7 v2 interface feed — duplicates, out-of-order
-messages, missing fields and all — and produce validated FHIR R4 resources
+messages, missing fields and all — and produce FHIR R4 resources checked by a local structural validator
 and analysis-ready OMOP CDM tables whose counts reconcile exactly?
 
 ## Method
@@ -65,5 +65,5 @@ vocabulary release before production ETL. Not for clinical use.
 ## Reproduce
 ```bash
 python3 hl7_feed/generate_feed.py && python3 run_pipeline.py
-python3 build_report.py && python3 test_project.py
+python3 build_report.py && python3 -m pytest tests/ -q
 ```

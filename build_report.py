@@ -98,10 +98,17 @@ def main():
 | FHIR | OMOP table.column |
 |---|---|
 | Patient | person (gender_concept_id 8507/8532/0, year/month/day of birth, person_source_value = MRN) |
-| Encounter (IMP) | visit_occurrence (visit_concept_id 9201, type 38000280) |
+| Encounter (IMP) | visit_occurrence (visit_concept_id 9201, type 32817 EHR) |
 | Observation | measurement (LOINC→concept via mapping/concept_map.csv, unit→UCUM concept, source values preserved) |
 | Condition | condition_occurrence (ICD-10→SNOMED concept where asserted; 0 + source preserved where not) |
-| min/max event dates | observation_period (period_type_concept_id 44814724) |
+| min/max event dates | observation_period (period_type_concept_id 32817 EHR) |
+
+## Timestamps and time zones
+HL7 v2 DTM values are read with their UTC offset when they carry one
+(e.g. `20250318170000+0200`). Values without an offset are read in the
+sending system's time zone, set with `HL7_SOURCE_TZ` (default `UTC`, an
+assumption stated here, not a fact about the feed), then written to FHIR as
+UTC instants. Date-only values such as PID-7 birth date stay calendar dates.
 
 ## Mapping honesty
 `mapping/concept_map.csv` carries a `mapping_basis` column: verified against
@@ -115,7 +122,7 @@ No concept ID is asserted without a stated basis.
 
 ## Question
 Can one engine take a raw HL7 v2 interface feed — duplicates, out-of-order
-messages, missing fields and all — and produce validated FHIR R4 resources
+messages, missing fields and all — and produce FHIR R4 resources checked by a local structural validator
 and analysis-ready OMOP CDM tables whose counts reconcile exactly?
 
 ## Method
@@ -178,7 +185,7 @@ vocabulary release before production ETL. Not for clinical use.
 ## Reproduce
 ```bash
 python3 hl7_feed/generate_feed.py && python3 run_pipeline.py
-python3 build_report.py && python3 test_project.py
+python3 build_report.py && python3 -m pytest tests/ -q
 ```
 """
     (HERE / "REPORT.md").write_text(report)
@@ -196,7 +203,7 @@ python3 build_report.py && python3 test_project.py
              Paragraph("Question", h2),
              Paragraph("Can one engine take a raw HL7 v2 interface feed — duplicates, "
                        "out-of-order messages, missing fields and all — and produce "
-                       "validated FHIR R4 resources and OMOP CDM tables whose counts "
+                       "FHIR R4 resources (local structural check) and OMOP CDM tables whose counts "
                        "reconcile exactly?", body),
              Paragraph("Method", h2),
              Paragraph(f"Seeded synthetic feed: {st['messages_total']} messages "
@@ -244,7 +251,7 @@ python3 build_report.py && python3 test_project.py
                         "Not for clinical use.", body),
               Paragraph("Reproduce", h2),
               Paragraph("python3 hl7_feed/generate_feed.py → python3 run_pipeline.py → "
-                        "python3 build_report.py → python3 test_project.py", body)]
+                        "python3 build_report.py → python3 -m pytest tests/ -q", body)]
     doc.build(story)
     print("built figures, REPORT.md, DATA_DICTIONARY.md, CASE_STUDY.pdf")
 

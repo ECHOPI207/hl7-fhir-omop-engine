@@ -13,7 +13,13 @@ KNOWN_LOINC = {"4548-4", "2345-7", "2160-0", "2951-2", "2823-3", "718-7",
 
 
 def iso(dt):
+    """Naive UTC datetime (see hl7_parser.parse_ts) -> FHIR instant string."""
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ") if dt else None
+
+
+def drop_none(d):
+    """FHIR JSON forbids null: leave absent values out instead."""
+    return {k: v for k, v in d.items() if v is not None}
 
 
 def build_canonical(feed_text):
@@ -184,7 +190,8 @@ def to_fhir(patients, encounters, labs, conditions):
                    "class": {"system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
                              "code": "IMP", "display": "inpatient encounter"},
                    "subject": {"reference": f"Patient/pat-{mrn}"},
-                   "period": {"start": iso(e["admit"]), "end": iso(e["discharge"])}}
+                   "period": drop_none({"start": iso(e["admit"]),
+                                        "end": iso(e["discharge"])})}
             entries.append({"resource": enc}); counts["Encounter"] += 1
         for j, l in enumerate(lab_by_mrn.get(mrn, []), 1):
             system = LOINC_SYSTEM if l["code"] in KNOWN_LOINC else LOCAL_SYSTEM
@@ -193,10 +200,11 @@ def to_fhir(patients, encounters, labs, conditions):
                    "code": {"coding": [{"system": system, "code": l["code"],
                                         "display": l["display"]}]},
                    "subject": {"reference": f"Patient/pat-{mrn}"},
-                   "effectiveDateTime": iso(l["when"]),
-                   "valueQuantity": {"value": l["value"], "unit": l["unit"] or None,
-                                     "system": "http://unitsofmeasure.org",
-                                     "code": l["unit"] or None}}
+                   **drop_none({"effectiveDateTime": iso(l["when"])}),
+                   "valueQuantity": ({"value": l["value"], "unit": l["unit"],
+                                      "system": "http://unitsofmeasure.org",
+                                      "code": l["unit"]} if l["unit"]
+                                     else {"value": l["value"]})}
             if l["visit"]:
                 obs["encounter"] = {"reference": f"Encounter/enc-{l['visit']}"}
             entries.append({"resource": obs}); counts["Observation"] += 1
@@ -208,7 +216,7 @@ def to_fhir(patients, encounters, labs, conditions):
                     "code": {"coding": [{"system": ICD10_SYSTEM, "code": c["code"],
                                          "display": c["display"]}]},
                     "subject": {"reference": f"Patient/pat-{mrn}"},
-                    "recordedDate": iso(c["recorded"])}
+                    **drop_none({"recordedDate": iso(c["recorded"])})}
             if c["visit"]:
                 cond["encounter"] = {"reference": f"Encounter/enc-{c['visit']}"}
             entries.append({"resource": cond}); counts["Condition"] += 1
@@ -225,7 +233,7 @@ def to_fhir(patients, encounters, labs, conditions):
                 ref = r.get(key, {}).get("reference", "")
                 if ref and ref.split("/")[-1] not in ids:
                     problems.append(f"{r['id']}: unresolved {key} reference {ref}")
-            if r["resourceType"] == "Encounter" and not r["period"]["start"]:
+            if r["resourceType"] == "Encounter" and not r["period"].get("start"):
                 problems.append(f"{r['id']}: Encounter without period.start")
     return bundles, counts, problems
 
