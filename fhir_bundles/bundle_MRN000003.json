@@ -3,6 +3,7 @@
  "type": "collection",
  "entry": [
   {
+   "fullUrl": "http://hospital.example/fhir/Patient/pat-MRN000003",
    "resource": {
     "resourceType": "Patient",
     "id": "pat-MRN000003",
@@ -25,6 +26,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Encounter/enc-V000003",
    "resource": {
     "resourceType": "Encounter",
     "id": "enc-V000003",
@@ -43,6 +45,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000003-1",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000003-1",
@@ -52,9 +55,10 @@
       {
        "system": "http://loinc.org",
        "code": "2823-3",
-       "display": "Potassium"
+       "display": "Potassium [Moles/volume] in Serum or Plasma"
       }
-     ]
+     ],
+     "text": "Potassium"
     },
     "subject": {
      "reference": "Patient/pat-MRN000003"
@@ -72,6 +76,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000003-2",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000003-2",
@@ -81,9 +86,10 @@
       {
        "system": "http://loinc.org",
        "code": "2093-3",
-       "display": "Cholesterol total"
+       "display": "Cholesterol [Mass/volume] in Serum or Plasma"
       }
-     ]
+     ],
+     "text": "Cholesterol total"
     },
     "subject": {
      "reference": "Patient/pat-MRN000003"
@@ -101,6 +107,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000003-3",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000003-3",
@@ -110,9 +117,10 @@
       {
        "system": "http://loinc.org",
        "code": "2951-2",
-       "display": "Sodium"
+       "display": "Sodium [Moles/volume] in Serum or Plasma"
       }
-     ]
+     ],
+     "text": "Sodium"
     },
     "subject": {
      "reference": "Patient/pat-MRN000003"
@@ -130,6 +138,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000003-4",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000003-4",
@@ -139,9 +148,10 @@
       {
        "system": "http://loinc.org",
        "code": "2160-0",
-       "display": "Creatinine"
+       "display": "Creatinine [Mass/volume] in Serum or Plasma"
       }
-     ]
+     ],
+     "text": "Creatinine"
     },
     "subject": {
      "reference": "Patient/pat-MRN000003"
@@ -159,6 +169,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000003-5",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000003-5",
@@ -168,9 +179,10 @@
       {
        "system": "http://loinc.org",
        "code": "6690-2",
-       "display": "Leukocytes"
+       "display": "Leukocytes [#/volume] in Blood by Automated count"
       }
-     ]
+     ],
+     "text": "Leukocytes"
     },
     "subject": {
      "reference": "Patient/pat-MRN000003"
@@ -180,7 +192,7 @@
      "value": 5.6,
      "unit": "10^9/L",
      "system": "http://unitsofmeasure.org",
-     "code": "10^9/L"
+     "code": "10*9/L"
     },
     "encounter": {
      "reference": "Encounter/enc-V000003"
@@ -188,6 +200,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Condition/cond-MRN000003-1",
    "resource": {
     "resourceType": "Condition",
     "id": "cond-MRN000003-1",
@@ -203,10 +216,10 @@
      "coding": [
       {
        "system": "http://hl7.org/fhir/sid/icd-10-cm",
-       "code": "I10",
-       "display": "Essential hypertension"
+       "code": "I10"
       }
-     ]
+     ],
+     "text": "Essential hypertension"
     },
     "subject": {
      "reference": "Patient/pat-MRN000003"

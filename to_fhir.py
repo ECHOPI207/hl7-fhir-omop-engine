@@ -1,4 +1,5 @@
 """HL7 v2 → canonical model → FHIR R4 resources, with an error/repair log."""
+import csv
 import json
 from datetime import datetime
 from pathlib import Path
@@ -8,6 +9,18 @@ from hl7_parser import component, control_id, field, message_type, parse_message
 LOINC_SYSTEM = "http://loinc.org"
 ICD10_SYSTEM = "http://hl7.org/fhir/sid/icd-10-cm"
 LOCAL_SYSTEM = "http://hospital.example/local-lab-codes"
+FHIR_BASE = "http://hospital.example/fhir"  # gives each bundle entry a fullUrl
+
+
+def _loinc_displays(path=Path(__file__).parent / "mapping" / "concept_map.csv"):
+    """Official LOINC long common names, kept in the concept map."""
+    with open(path) as fh:
+        return {r["source_code"]: r["source_name"] for r in csv.DictReader(fh)
+                if r["source_vocabulary"] == "LOINC"}
+
+
+LOINC_DISPLAY = _loinc_displays()
+UCUM_CODE = {"10^9/L": "10*9/L"}  # HL7 v2 senders write 10^9/L; UCUM writes 10*9/L
 KNOWN_LOINC = {"4548-4", "2345-7", "2160-0", "2951-2", "2823-3", "718-7",
                "6690-2", "2093-3"}
 
@@ -197,13 +210,18 @@ def to_fhir(patients, encounters, labs, conditions):
             system = LOINC_SYSTEM if l["code"] in KNOWN_LOINC else LOCAL_SYSTEM
             obs = {"resourceType": "Observation", "id": f"obs-{mrn}-{j}",
                    "status": "final",
-                   "code": {"coding": [{"system": system, "code": l["code"],
-                                        "display": l["display"]}]},
+                   "code": {"coding": [drop_none({
+                                "system": system, "code": l["code"],
+                                # display must be the code system's own name;
+                                # the sender's OBX-3 text goes in code.text
+                                "display": LOINC_DISPLAY.get(l["code"])
+                                           if system == LOINC_SYSTEM else l["display"]})],
+                            "text": l["display"]},
                    "subject": {"reference": f"Patient/pat-{mrn}"},
                    **drop_none({"effectiveDateTime": iso(l["when"])}),
                    "valueQuantity": ({"value": l["value"], "unit": l["unit"],
                                       "system": "http://unitsofmeasure.org",
-                                      "code": l["unit"]} if l["unit"]
+                                      "code": UCUM_CODE.get(l["unit"], l["unit"])} if l["unit"]
                                      else {"value": l["value"]})}
             if l["visit"]:
                 obs["encounter"] = {"reference": f"Encounter/enc-{l['visit']}"}
@@ -213,14 +231,21 @@ def to_fhir(patients, encounters, labs, conditions):
                     "clinicalStatus": {"coding": [{
                         "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
                         "code": "active"}]},
-                    "code": {"coding": [{"system": ICD10_SYSTEM, "code": c["code"],
-                                         "display": c["display"]}]},
+                    # no coding.display: the sender's DG1-3 text is not the
+                    # official ICD-10-CM title, so it goes in code.text
+                    "code": {"coding": [{"system": ICD10_SYSTEM, "code": c["code"]}],
+                             "text": c["display"]},
                     "subject": {"reference": f"Patient/pat-{mrn}"},
                     **drop_none({"recordedDate": iso(c["recorded"])})}
             if c["visit"]:
                 cond["encounter"] = {"reference": f"Encounter/enc-{c['visit']}"}
             entries.append({"resource": cond}); counts["Condition"] += 1
-        bundles[mrn] = {"resourceType": "Bundle", "type": "collection", "entry": entries}
+        for e in entries:
+            r = e["resource"]
+            e["fullUrl"] = f"{FHIR_BASE}/{r['resourceType']}/{r['id']}"
+        bundles[mrn] = {"resourceType": "Bundle", "type": "collection",
+                        "entry": [{"fullUrl": e["fullUrl"], "resource": e["resource"]}
+                                  for e in entries]}
 
     # Structural validation: required fields + resolvable references
     for mrn, bundle in bundles.items():

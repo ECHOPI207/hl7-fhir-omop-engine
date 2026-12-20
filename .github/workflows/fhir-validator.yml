@@ -31,6 +31,8 @@ jobs:
                       lines.append(f'{i["severity"].upper()}: {where} :: {i.get("details", {}).get("text", "")}')
           print(dict(counts))
           print("\n".join(lines))
+          if counts["error"] or counts["fatal"]:
+              raise SystemExit(f"{counts['error'] + counts['fatal']} validation errors")
           PY
       - name: Upload validator report
         if: always()
