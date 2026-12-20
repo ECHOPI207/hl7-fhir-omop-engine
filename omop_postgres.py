@@ -101,6 +101,35 @@ def _scalar(cur: psycopg.Cursor[Any], sql: str, params: tuple[Any, ...] = ()) ->
     return row[0] if row else None
 
 
+# OHDSI condition era rule: occurrences of the same standard concept for one
+# person merge when the gap between them is 30 days or less. An occurrence
+# without an end date lasts one day.
+CONDITION_ERA_SQL = """
+WITH co AS (
+  SELECT person_id, condition_concept_id,
+         condition_start_date AS s,
+         COALESCE(condition_end_date, condition_start_date + 1) AS e
+  FROM condition_occurrence
+  WHERE condition_concept_id <> 0
+), ordered AS (
+  SELECT *, MAX(e) OVER (PARTITION BY person_id, condition_concept_id ORDER BY s, e
+                         ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prev_end
+  FROM co
+), grouped AS (
+  SELECT *, SUM(CASE WHEN prev_end IS NULL OR s > prev_end + %(gap)s THEN 1 ELSE 0 END)
+            OVER (PARTITION BY person_id, condition_concept_id ORDER BY s, e) AS grp
+  FROM ordered
+)
+INSERT INTO condition_era (condition_era_id, person_id, condition_concept_id,
+  condition_era_start_date, condition_era_end_date, condition_occurrence_count)
+SELECT ROW_NUMBER() OVER (ORDER BY person_id, condition_concept_id, MIN(s)),
+       person_id, condition_concept_id, MIN(s), MAX(e), COUNT(*)
+FROM grouped
+GROUP BY person_id, condition_concept_id, grp
+"""
+ERA_GAP_DAYS = 30
+
+
 def conformance(cur: psycopg.Cursor[Any]) -> list[dict[str, Any]]:
     results = []
     for table, column, domain in CONCEPT_CHECKS:
@@ -172,6 +201,8 @@ def load(
         for table in CDM_TABLES:
             path = omop_dir / f"{table}.csv"
             cdm_rows[table] = _copy(cur, table, path, athena=False) if path.exists() else 0
+        cur.execute(CONDITION_ERA_SQL, {"gap": ERA_GAP_DAYS})
+        cdm_rows["condition_era"] = int(cur.rowcount)
         report["cdm_rows"] = cdm_rows
 
         cdm_version_concept = _scalar(

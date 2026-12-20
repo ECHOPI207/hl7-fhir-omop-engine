@@ -37,6 +37,7 @@ def test_load_with_all_ohdsi_foreign_keys(cdm_dir, tmp_path):
     report = omop_postgres.load(DSN, schema="cdm_test", vocab=FIXTURE, omop_dir=out, fk=True,
                                 report_path=tmp_path / "report.json")
     assert report["foreign_keys"] and report["primary_keys"]
+    assert report["cdm_rows"]["condition_era"] > 0
     for table in omop_postgres.CDM_TABLES:
         assert report["cdm_rows"][table] == counts[table]
     assert report["passed"], [c for c in report["checks"] if not c["passed"]]
@@ -71,3 +72,59 @@ def test_fk_requires_vocab():
 
     with pytest.raises(SystemExit):
         omop_postgres.main(["--dsn", DSN, "--fk"])
+
+
+def test_condition_era_covers_every_mapped_occurrence(cdm_dir):
+    import psycopg
+
+    import omop_postgres
+
+    out, _ = cdm_dir
+    omop_postgres.load(DSN, schema="cdm_era", vocab=FIXTURE, omop_dir=out)
+    with psycopg.connect(DSN) as conn:
+        uncovered = conn.execute("""
+            SELECT count(*) FROM cdm_era.condition_occurrence co
+            WHERE co.condition_concept_id <> 0 AND NOT EXISTS (
+              SELECT 1 FROM cdm_era.condition_era ce
+              WHERE ce.person_id = co.person_id
+                AND ce.condition_concept_id = co.condition_concept_id
+                AND co.condition_start_date BETWEEN ce.condition_era_start_date
+                                                AND ce.condition_era_end_date)""").fetchone()[0]
+        counted, mapped = conn.execute("""
+            SELECT (SELECT sum(condition_occurrence_count) FROM cdm_era.condition_era),
+                   (SELECT count(*) FROM cdm_era.condition_occurrence
+                    WHERE condition_concept_id <> 0)""").fetchone()
+    assert uncovered == 0
+    assert counted == mapped
+
+
+def test_condition_era_merges_within_30_days(tmp_path):
+    """Two occurrences 20 days apart form one era; a third 60 days later starts another."""
+    import csv
+
+    import psycopg
+
+    import omop_postgres
+
+    out = tmp_path / "cdm"
+    out.mkdir()
+    rows = {
+        "person": [{"person_id": 1, "gender_concept_id": 8507, "year_of_birth": 1970,
+                    "race_concept_id": 0, "ethnicity_concept_id": 0}],
+        "condition_occurrence": [
+            {"condition_occurrence_id": i, "person_id": 1, "condition_concept_id": 201826,
+             "condition_start_date": d, "condition_type_concept_id": 32817}
+            for i, d in enumerate(["2025-01-01", "2025-01-21", "2025-03-22"], start=1)
+        ],
+    }
+    for table, data in rows.items():
+        with open(out / f"{table}.csv", "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(data[0]))
+            w.writeheader()
+            w.writerows(data)
+    omop_postgres.load(DSN, schema="cdm_era2", vocab=FIXTURE, omop_dir=out)
+    with psycopg.connect(DSN) as conn:
+        eras = conn.execute("""SELECT condition_era_start_date::text, condition_era_end_date::text,
+                                      condition_occurrence_count
+                               FROM cdm_era2.condition_era ORDER BY 1""").fetchall()
+    assert eras == [("2025-01-01", "2025-01-22", 2), ("2025-03-22", "2025-03-23", 1)]
