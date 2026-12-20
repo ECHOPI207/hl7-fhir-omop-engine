@@ -1,0 +1,25 @@
+name: Official FHIR Validator
+on: [push, pull_request]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Download the HL7 FHIR Validator
+        run: curl -sSL -o validator_cli.jar https://github.com/hapifhir/org.hl7.fhir.core/releases/latest/download/validator_cli.jar
+      - name: Validate FHIR R4 bundles
+        run: |
+          java -jar validator_cli.jar fhir_bundles/*.json -version 4.0.1 \
+            -output validator-report.json -html-output validator-report.html
+      - name: Upload validator report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fhir-validator-report
+          path: |
+            validator-report.json
+            validator-report.html
