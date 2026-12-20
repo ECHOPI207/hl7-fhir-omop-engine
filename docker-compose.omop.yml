@@ -21,10 +21,13 @@ services:
     volumes:
       - ${ATHENA_DIR:-./athena}:/vocab:ro
       - ./omop:/out
-    command: >
-      sh -c "python run_pipeline.py --vocab /vocab &&
-             python omop_postgres.py --dsn postgresql://postgres:postgres@db:5432/omop
-             --vocab /vocab --fk --report /out/postgres_load_report.json"
+    command:
+      - sh
+      - -c
+      - >-
+        python run_pipeline.py --vocab /vocab &&
+        python omop_postgres.py --dsn postgresql://postgres:postgres@db:5432/omop
+        --vocab /vocab --fk --report /out/postgres_load_report.json
   dqd:
     build: ./dqd
     depends_on:
