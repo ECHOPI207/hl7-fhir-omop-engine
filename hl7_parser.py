@@ -3,26 +3,65 @@
 Manual parsing is deliberate: every field access is explicit and auditable,
 which is what an interface-engine review needs.
 """
-from datetime import datetime
+import os
+import re
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+# HL7 v2 DTM values may carry a UTC offset (e.g. 20250318170000+0200). When
+# they do not, they are read in SOURCE_TZ, the sending system's local time zone
+# (set HL7_SOURCE_TZ, e.g. "Africa/Cairo"; the default UTC is a stated
+# assumption, not a fact about the feed). Timestamps with a time part are
+# normalised to naive UTC; date-only values (e.g. PID-7 birth date) are kept
+# as calendar dates and never shifted.
+SOURCE_TZ = ZoneInfo(os.environ.get("HL7_SOURCE_TZ", "UTC"))
+_DTM = re.compile(r"^(\d{8,14})(?:\.\d+)?([+-]\d{4})?$")
 
 
 def parse_ts(value):
     if not value:
         return None
-    value = value.strip()
-    for fmt in ("%Y%m%d%H%M%S", "%Y%m%d%H%M", "%Y%m%d"):
-        try:
-            return datetime.strptime(value[:len(datetime.now().strftime(fmt))], fmt)
-        except ValueError:
-            continue
-    return None
+    match = _DTM.match(value.strip())
+    if not match:
+        return None
+    digits, offset = match.groups()
+    for fmt, size in (("%Y%m%d%H%M%S", 14), ("%Y%m%d%H%M", 12), ("%Y%m%d", 8)):
+        if len(digits) >= size:
+            try:
+                dt = datetime.strptime(digits[:size], fmt)
+            except ValueError:
+                return None
+            break
+    else:
+        return None
+    if size == 8 and not offset:
+        return dt  # date only: no time zone conversion
+    if offset:
+        sign = 1 if offset[0] == "+" else -1
+        minutes = sign * (int(offset[1:3]) * 60 + int(offset[3:5]))
+        tz = timezone(timedelta(minutes=minutes))
+    else:
+        tz = SOURCE_TZ
+    return dt.replace(tzinfo=tz).astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def split_feed(text):
-    """Split a feed into message texts (each starting with MSH)."""
-    text = text.replace("\n", "\r")
-    parts = [p.strip("\r") for p in text.split("MSH") if p.strip("\r")]
-    return ["MSH" + p for p in parts]
+    """Split a feed into message texts.
+
+    A message starts at a segment whose name is MSH (the first three characters
+    of a segment line), never at the letters "MSH" inside a field value.
+    """
+    messages, current = [], []
+    for segment in text.replace("\r\n", "\r").replace("\n", "\r").split("\r"):
+        if not segment.strip():
+            continue
+        if segment.startswith("MSH") and current:
+            messages.append("\r".join(current))
+            current = []
+        current.append(segment)
+    if current:
+        messages.append("\r".join(current))
+    return messages
 
 
 def parse_message(text):

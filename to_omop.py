@@ -5,6 +5,11 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 
+# OMOP CDM v5.4 uses the consolidated "Type Concept" vocabulary; the older
+# Visit/Condition/Meas/Obs Period Type concepts (38000280, 5001, 44814724) are
+# deprecated. 32817 = "EHR". Re-verify in Athena with each vocabulary release.
+EHR_TYPE_CONCEPT_ID = 32817
+
 
 def load_concept_map(path=HERE / "mapping" / "concept_map.csv"):
     m = {}
@@ -56,7 +61,7 @@ def build_omop(patients, encounters, labs, conditions, concept_map):
                 "observation_period_id": pid, "person_id": pid,
                 "observation_period_start_date": min(dates).date().isoformat(),
                 "observation_period_end_date": max(dates).date().isoformat(),
-                "period_type_concept_id": 44814724})
+                "period_type_concept_id": EHR_TYPE_CONCEPT_ID})
 
     visit = []
     for v, e in encounters.items():
@@ -67,7 +72,7 @@ def build_omop(patients, encounters, labs, conditions, concept_map):
             "visit_start_datetime": e["admit"].isoformat() if e["admit"] else "",
             "visit_end_date": e["discharge"].date().isoformat() if e["discharge"] else "",
             "visit_end_datetime": e["discharge"].isoformat() if e["discharge"] else "",
-            "visit_type_concept_id": 38000280,
+            "visit_type_concept_id": EHR_TYPE_CONCEPT_ID,
             "provider_id": "", "care_site_id": "",
             "visit_source_value": v, "visit_source_concept_id": 0,
             "admitting_source_concept_id": 0, "admitting_source_value": "",
@@ -81,7 +86,7 @@ def build_omop(patients, encounters, labs, conditions, concept_map):
             "measurement_concept_id": concept(concept_map, "LOINC", l["code"]),
             "measurement_date": l["when"].date().isoformat() if l["when"] else "",
             "measurement_datetime": l["when"].isoformat() if l["when"] else "",
-            "measurement_time": "", "measurement_type_concept_id": 5001,
+            "measurement_time": "", "measurement_type_concept_id": EHR_TYPE_CONCEPT_ID,
             "operator_concept_id": 0, "value_as_number": l["value"],
             "value_as_concept_id": 0,
             "unit_concept_id": concept(concept_map, "UCUM", l["unit"]) if l["unit"] else 0,
@@ -104,7 +109,7 @@ def build_omop(patients, encounters, labs, conditions, concept_map):
             "condition_start_date": c["recorded"].date().isoformat() if c["recorded"] else "",
             "condition_start_datetime": c["recorded"].isoformat() if c["recorded"] else "",
             "condition_end_date": "", "condition_end_datetime": "",
-            "condition_type_concept_id": 38000280,
+            "condition_type_concept_id": EHR_TYPE_CONCEPT_ID,
             "stop_reason": "", "provider_id": "",
             "visit_occurrence_id": visit_ids.get(c["visit"], "") if c["visit"] else "",
             "visit_detail_id": "",

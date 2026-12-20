@@ -21,10 +21,17 @@
 | FHIR | OMOP table.column |
 |---|---|
 | Patient | person (gender_concept_id 8507/8532/0, year/month/day of birth, person_source_value = MRN) |
-| Encounter (IMP) | visit_occurrence (visit_concept_id 9201, type 38000280) |
+| Encounter (IMP) | visit_occurrence (visit_concept_id 9201, type 32817 EHR) |
 | Observation | measurement (LOINC→concept via mapping/concept_map.csv, unit→UCUM concept, source values preserved) |
 | Condition | condition_occurrence (ICD-10→SNOMED concept where asserted; 0 + source preserved where not) |
-| min/max event dates | observation_period (period_type_concept_id 44814724) |
+| min/max event dates | observation_period (period_type_concept_id 32817 EHR) |
+
+## Timestamps and time zones
+HL7 v2 DTM values are read with their UTC offset when they carry one
+(e.g. `20250318170000+0200`). Values without an offset are read in the
+sending system's time zone, set with `HL7_SOURCE_TZ` (default `UTC`, an
+assumption stated here, not a fact about the feed), then written to FHIR as
+UTC instants. Date-only values such as PID-7 birth date stay calendar dates.
 
 ## Mapping honesty
 `mapping/concept_map.csv` carries a `mapping_basis` column: verified against

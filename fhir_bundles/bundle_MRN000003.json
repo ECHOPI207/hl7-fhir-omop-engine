@@ -38,8 +38,7 @@
      "reference": "Patient/pat-MRN000003"
     },
     "period": {
-     "start": "2025-06-15T09:00:00Z",
-     "end": null
+     "start": "2025-06-15T09:00:00Z"
     }
    }
   },
