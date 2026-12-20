@@ -395,3 +395,62 @@ def test_44_replay_dlq_after_a_fix():
     assert ledger.replay_dlq(handler=lambda m: ("AA", "")) == 1   # e.g. a rule change
     assert ledger.counts()["dead_letter_pending"] == 0
     ledger.handler = default_handler
+
+
+# --- OMOP CDM v5.4 tables and vocabulary ------------------------------------
+
+def test_45_omop_tables_are_typed_and_enforce_required_fields():
+    con = sqlite3.connect(HERE / "omop" / "omop.db")
+    cols = {r[1]: (r[2], r[3]) for r in con.execute("PRAGMA table_info(measurement)")}
+    assert cols["value_as_number"] == ("REAL", 0) and cols["measurement_date"] == ("TEXT", 1)
+    with pytest.raises(sqlite3.IntegrityError):
+        con.execute("INSERT INTO person (person_id, gender_concept_id, race_concept_id,"
+                    " ethnicity_concept_id) VALUES (999999, 0, 0, 0)")   # no year_of_birth
+    with pytest.raises(sqlite3.Error):
+        con.execute("INSERT INTO measurement (measurement_id, person_id, measurement_concept_id,"
+                    " measurement_date, measurement_type_concept_id, value_as_number)"
+                    " VALUES (999999, 1, 0, '2025-01-01', 32817, 'high')")   # STRICT: text in REAL
+    con.rollback()
+
+
+def test_46_visit_columns_use_cdm_v54_names(omop):
+    row = omop["visit_occurrence"][0]
+    assert {"admitted_from_concept_id", "discharged_to_concept_id"} <= set(row)
+    assert not {"admitting_source_concept_id", "discharge_to_concept_id"} & set(row)
+
+
+def test_47_person_without_birth_year_is_excluded_and_counted(summary):
+    excluded = summary["reconciliation"]["omop_excluded"]
+    assert len(excluded["persons"]) == 2
+    assert summary["reconciliation"]["omop_rows"]["person"] == 203 - 2
+    assert summary["reconciliation"]["omop_equals_canonical"]
+
+
+def test_48_open_visit_ends_at_extraction_date():
+    feed = (HERE / "hl7_feed" / "feed.hl7").read_text()
+    p, e, l, c, *_ = build_canonical(feed)
+    tables = build_omop(p, e, l, c, load_concept_map())
+    open_visits = {v for v, enc in e.items() if not enc["discharge"]}
+    ends = {r["visit_end_date"] for r in tables["visit_occurrence"]
+            if r["visit_source_value"] in open_visits}
+    assert ends == {tables.excluded["extraction_date"]}
+
+
+def test_49_athena_vocabulary_follows_maps_to():
+    from vocab import AthenaVocabulary
+    vocab = AthenaVocabulary(HERE / "tests" / "fixtures" / "mini_athena")
+    assert vocab.source("ICD10CM", "E11") == 2000000001
+    assert vocab.standard("ICD10CM", "E11") == [201826]
+    assert vocab.standard("ICD10CM", "N18") == [2000000010, 2000000011]   # one-to-many
+    assert vocab.standard("LOINC", "2345-7") == [2000000004]               # already standard
+    assert vocab.standard("ICD10CM", "K35") == [0]                         # not in vocabulary
+
+
+def test_50_one_to_many_mapping_gives_one_condition_row_per_target():
+    from vocab import AthenaVocabulary
+    vocab = AthenaVocabulary(HERE / "tests" / "fixtures" / "mini_athena")
+    a01 = A01.replace("E11^Type 2 diabetes mellitus^I10", "N18^Chronic kidney disease^I10")
+    p, e, l, c, *_ = build_canonical(a01)
+    rows = build_omop(p, e, l, c, vocab)["condition_occurrence"]
+    assert [r["condition_concept_id"] for r in rows] == [2000000010, 2000000011]
+    assert {r["condition_source_concept_id"] for r in rows} == {2000000003}

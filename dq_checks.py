@@ -30,7 +30,7 @@ def run_checks(db_path=HERE / "omop" / "omop.db"):
           "ON c.person_id=p.person_id WHERE p.person_id IS NULL"), n_cond)
     add("visit end before start",
         q("SELECT COUNT(*) FROM visit_occurrence "
-          "WHERE visit_end_date != '' AND visit_end_date < visit_start_date"), n_visit)
+          "WHERE visit_end_date < visit_start_date"), n_visit)
     add("measurement outside observation period",
         q("SELECT COUNT(*) FROM measurement m JOIN observation_period o "
           "ON m.person_id=o.person_id WHERE m.measurement_date < o.observation_period_start_date "
@@ -42,13 +42,13 @@ def run_checks(db_path=HERE / "omop" / "omop.db"):
         q("SELECT COUNT(*) FROM condition_occurrence WHERE condition_concept_id='0'"),
         n_cond, threshold_pct=30.0)
     add("person without year_of_birth",
-        q("SELECT COUNT(*) FROM person WHERE year_of_birth=''"), n_person,
+        q("SELECT COUNT(*) FROM person WHERE year_of_birth IS NULL"), n_person,
         threshold_pct=2.0)
     add("person gender_concept_id = 0",
         q("SELECT COUNT(*) FROM person WHERE gender_concept_id='0'"), n_person,
         threshold_pct=2.0)
     add("measurement value missing",
-        q("SELECT COUNT(*) FROM measurement WHERE value_as_number=''"), n_meas)
+        q("SELECT COUNT(*) FROM measurement WHERE value_as_number IS NULL"), n_meas)
     add("implausible HbA1c (>20 or <2)",
         q("SELECT COUNT(*) FROM measurement WHERE measurement_concept_id='3004410' "
           "AND (CAST(value_as_number AS REAL) > 20 OR CAST(value_as_number AS REAL) < 2)"),

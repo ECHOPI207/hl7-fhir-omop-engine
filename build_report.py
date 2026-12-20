@@ -103,6 +103,12 @@ def main():
 | Condition | condition_occurrence (ICD-10→SNOMED concept where asserted; 0 + source preserved where not) |
 | min/max event dates | observation_period (period_type_concept_id 32817 EHR) |
 
+Tables follow the CDM v5.4 field names, types and required flags in `omop_ddl.sql`
+(typed SQLite STRICT tables). Persons without PID-7 are not loaded, because
+year_of_birth is required. Open visits get visit_end_date = the extraction date
+(latest timestamp in the feed). With `--vocab <Athena folder>`, codes are looked up
+in the OHDSI vocabulary and mapped through "Maps to" (one row per target).
+
 ## Timestamps and time zones
 HL7 v2 DTM values are read with their UTC offset when they carry one
 (e.g. `20250318170000+0200`). Values without an offset are read in the
@@ -138,9 +144,14 @@ observation_period) in CSV + SQLite → Achilles-inspired DQ checks and cohort S
 ## Reconciliation (executed, exact)
 - Feed: {r['hl7_messages_in_feed']} messages = {r['processed']} processed +
   {r['duplicates_skipped']} duplicates skipped + {r['rejected']} rejected (no PID).
-- Canonical = FHIR = OMOP: {r['canonical_patients']} patients/persons,
-  {r['canonical_encounters']} encounters/visits, {r['canonical_labs']}
-  observations/measurements, {r['canonical_conditions']} conditions.
+- Canonical = FHIR: {r['canonical_patients']} patients, {r['canonical_encounters']}
+  encounters, {r['canonical_labs']} observations, {r['canonical_conditions']} conditions.
+- OMOP CDM v5.4: {r['omop_rows']['person']} persons, {r['omop_rows']['visit_occurrence']} visits,
+  {r['omop_rows']['measurement']} measurements, {r['omop_rows']['condition_occurrence']} conditions.
+  {len(r['omop_excluded']['persons'])} persons without a birth year cannot be loaded
+  (year_of_birth is required) and are excluded with their {r['omop_excluded']['visits']} visits,
+  {r['omop_excluded']['measurements']} measurements and {r['omop_excluded']['conditions']} conditions;
+  loaded + excluded = canonical for every table.
 - FHIR structural validation: {len(s['fhir_validation_problems'])} problems
   (required fields present, all references resolve).
 
