@@ -25,6 +25,9 @@
   "missing_units": 3,
   "missing_dob": 2,
   "missing_gender": 2,
+  "demographic_updates": 0,
+  "patient_merges": 0,
+  "corrected_results": 0,
   "oru_before_admission": 102
  },
  "reconciliation": {
@@ -43,13 +46,27 @@
    "Condition": 200
   },
   "omop_rows": {
-   "person": 203,
-   "visit_occurrence": 200,
-   "measurement": 926,
-   "condition_occurrence": 200,
-   "observation_period": 203
+   "person": 201,
+   "visit_occurrence": 198,
+   "measurement": 916,
+   "condition_occurrence": 198,
+   "observation_period": 201
   },
   "fhir_equals_canonical": true,
+  "omop_excluded": {
+   "reason": "year_of_birth is required in CDM v5.4; PID-7 missing",
+   "persons": [
+    "MRN000017",
+    "MRN000088"
+   ],
+   "visits": 2,
+   "measurements": 10,
+   "conditions": 2,
+   "condition_sources_loaded": 198,
+   "open_visits_ended_at_extraction": 104,
+   "extraction_date": "2025-07-12",
+   "vocabulary": "mapping/concept_map.csv (curated subset)"
+  },
   "omop_equals_canonical": true
  },
  "fhir_validation_problems": [],
@@ -57,70 +74,70 @@
   {
    "check": "measurement.person_id FK orphans",
    "failures": 0,
-   "total": 926,
+   "total": 916,
    "failure_pct": 0.0,
    "passed": true
   },
   {
    "check": "visit_occurrence.person_id FK orphans",
    "failures": 0,
-   "total": 200,
+   "total": 198,
    "failure_pct": 0.0,
    "passed": true
   },
   {
    "check": "condition_occurrence.person_id FK orphans",
    "failures": 0,
-   "total": 200,
+   "total": 198,
    "failure_pct": 0.0,
    "passed": true
   },
   {
    "check": "visit end before start",
    "failures": 0,
-   "total": 200,
+   "total": 198,
    "failure_pct": 0.0,
    "passed": true
   },
   {
    "check": "measurement outside observation period",
    "failures": 0,
-   "total": 926,
+   "total": 916,
    "failure_pct": 0.0,
    "passed": true
   },
   {
    "check": "measurement concept_id = 0 (unmapped)",
    "failures": 7,
-   "total": 926,
+   "total": 916,
    "failure_pct": 0.76,
    "passed": true
   },
   {
    "check": "condition concept_id = 0 (unmapped)",
-   "failures": 48,
-   "total": 200,
-   "failure_pct": 24.0,
+   "failures": 47,
+   "total": 198,
+   "failure_pct": 23.74,
    "passed": true
   },
   {
    "check": "person without year_of_birth",
-   "failures": 2,
-   "total": 203,
-   "failure_pct": 0.99,
+   "failures": 0,
+   "total": 201,
+   "failure_pct": 0.0,
    "passed": true
   },
   {
    "check": "person gender_concept_id = 0",
    "failures": 2,
-   "total": 203,
-   "failure_pct": 0.99,
+   "total": 201,
+   "failure_pct": 1.0,
    "passed": true
   },
   {
    "check": "measurement value missing",
    "failures": 0,
-   "total": 926,
+   "total": 916,
    "failure_pct": 0.0,
    "passed": true
   },
@@ -134,13 +151,13 @@
  ],
  "concept_coverage": {
   "measurement_concept_coverage_pct": 99.24,
-  "condition_concept_coverage_pct": 76.0
+  "condition_concept_coverage_pct": 76.26
  },
  "cohorts": {
   "diabetics_hba1c_gt8": 23,
   "diabetics_total": 50,
   "creatinine_gt_1_5": 11,
-  "persons_with_inpatient_visit": 200
+  "persons_with_inpatient_visit": 198
  },
  "error_log_entries": 236,
  "unmapped_codes": [

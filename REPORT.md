@@ -18,9 +18,14 @@ observation_period) in CSV + SQLite → Achilles-inspired DQ checks and cohort S
 ## Reconciliation (executed, exact)
 - Feed: 773 messages = 763 processed +
   8 duplicates skipped + 2 rejected (no PID).
-- Canonical = FHIR = OMOP: 203 patients/persons,
-  200 encounters/visits, 926
-  observations/measurements, 200 conditions.
+- Canonical = FHIR: 203 patients, 200
+  encounters, 926 observations, 200 conditions.
+- OMOP CDM v5.4: 201 persons, 198 visits,
+  916 measurements, 198 conditions.
+  2 persons without a birth year cannot be loaded
+  (year_of_birth is required) and are excluded with their 2 visits,
+  10 measurements and 2 conditions;
+  loaded + excluded = canonical for every table.
 - FHIR structural validation: 0 problems
   (required fields present, all references resolve).
 
@@ -40,7 +45,7 @@ observation_period) in CSV + SQLite → Achilles-inspired DQ checks and cohort S
 ## Vocabulary mapping
 Measurement coverage **99.24%**
 (only the local XYZ-999 code unmapped); condition coverage
-**76.0%** — N18 and K35 are
+**76.26%** — N18 and K35 are
 deliberately left at concept_id 0 rather than asserted without Athena
 verification. Every mapping row states its basis in `mapping/concept_map.csv`.
 
@@ -54,7 +59,7 @@ rates are reported, not hidden.
 Diabetics (concept 201826): 50; of those,
 23 have HbA1c > 8%. Patients with
 creatinine > 1.5 mg/dL: 11. Persons with an
-inpatient visit (9201): 200.
+inpatient visit (9201): 198.
 
 ## Limits
 Synthetic feed (documented, seeded) — real interface engines add ACK/NAK

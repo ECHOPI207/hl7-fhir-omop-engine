@@ -4,3 +4,10 @@ __pycache__/
 .venv/
 *.sqlite-journal
 .DS_Store
+
+inbox.hl7
+ingestion.db
+accepted.hl7
+.coverage
+.mypy_cache/
+.ruff_cache/

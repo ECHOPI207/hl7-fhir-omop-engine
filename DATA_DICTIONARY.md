@@ -26,6 +26,12 @@
 | Condition | condition_occurrence (ICD-10→SNOMED concept where asserted; 0 + source preserved where not) |
 | min/max event dates | observation_period (period_type_concept_id 32817 EHR) |
 
+Tables follow the CDM v5.4 field names, types and required flags in `omop_ddl.sql`
+(typed SQLite STRICT tables). Persons without PID-7 are not loaded, because
+year_of_birth is required. Open visits get visit_end_date = the extraction date
+(latest timestamp in the feed). With `--vocab <Athena folder>`, codes are looked up
+in the OHDSI vocabulary and mapped through "Maps to" (one row per target).
+
 ## Timestamps and time zones
 HL7 v2 DTM values are read with their UTC offset when they carry one
 (e.g. `20250318170000+0200`). Values without an offset are read in the

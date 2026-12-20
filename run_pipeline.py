@@ -1,4 +1,5 @@
 """Run the full HL7 → FHIR → OMOP pipeline and write summary + logs."""
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -10,20 +11,28 @@ from to_omop import build_omop, load_concept_map, write_omop
 HERE = Path(__file__).parent
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="HL7 v2 -> FHIR R4 -> OMOP CDM v5.4")
+    ap.add_argument("--vocab", help="folder with Athena CONCEPT.csv and CONCEPT_RELATIONSHIP.csv")
+    args = ap.parse_args(argv)
     feed = (HERE / "hl7_feed" / "feed.hl7").read_text()
     manifest = json.loads((HERE / "hl7_feed" / "feed_manifest.json").read_text())
     patients, encounters, labs, conditions, log, stats = build_canonical(feed)
     bundles, fhir_counts, problems = to_fhir(patients, encounters, labs, conditions)
     write_samples(bundles, HERE / "fhir_bundles", n=5)
     concept_map = load_concept_map()
-    tables = build_omop(patients, encounters, labs, conditions, concept_map)
+    if args.vocab:
+        from vocab import AthenaVocabulary
+        tables = build_omop(patients, encounters, labs, conditions, AthenaVocabulary(args.vocab))
+    else:
+        tables = build_omop(patients, encounters, labs, conditions, concept_map)
     write_omop(tables)
     checks, coverage, cohorts = run_checks()
 
     with open(HERE / "error_log.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=["level", "control_id", "issue"])
-        w.writeheader(); w.writerows(log)
+        w.writeheader()
+        w.writerows(log)
 
     omop_counts = {k: len(v) for k, v in tables.items()}
     reconciliation = {
@@ -42,11 +51,13 @@ def main():
             and fhir_counts["Encounter"] == len(encounters)
             and fhir_counts["Observation"] == len(labs)
             and fhir_counts["Condition"] == len(conditions)),
+        "omop_excluded": tables.excluded,
         "omop_equals_canonical": (
-            omop_counts["person"] == len(patients)
-            and omop_counts["visit_occurrence"] == len(encounters)
-            and omop_counts["measurement"] == len(labs)
-            and omop_counts["condition_occurrence"] == len(conditions)),
+            omop_counts["person"] + len(tables.excluded["persons"]) == len(patients)
+            and omop_counts["visit_occurrence"] + tables.excluded["visits"] == len(encounters)
+            and omop_counts["measurement"] + tables.excluded["measurements"] == len(labs)
+            and tables.excluded["condition_sources_loaded"] + tables.excluded["conditions"]
+            == len(conditions)),
     }
     summary = {
         "feed_manifest": manifest,

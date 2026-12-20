@@ -1,11 +1,11 @@
-"""Minimal, transparent HL7 v2 parser (MSH, EVN, PID, PV1, DG1, OBR, OBX).
+"""Transparent HL7 v2 parser (MSH, EVN, PID, PV1, MRG, DG1, OBR, OBX, NTE).
 
 Manual parsing is deliberate: every field access is explicit and auditable,
 which is what an interface-engine review needs.
 """
 import os
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 # HL7 v2 DTM values may carry a UTC offset (e.g. 20250318170000+0200). When
@@ -42,7 +42,7 @@ def parse_ts(value):
         tz = timezone(timedelta(minutes=minutes))
     else:
         tz = SOURCE_TZ
-    return dt.replace(tzinfo=tz).astimezone(timezone.utc).replace(tzinfo=None)
+    return dt.replace(tzinfo=tz).astimezone(UTC).replace(tzinfo=None)
 
 
 def split_feed(text):
@@ -64,36 +64,105 @@ def split_feed(text):
     return messages
 
 
-def parse_message(text):
-    """Parse one HL7 message into {segment_name: [field lists]}.
+STANDARD_ENCODING = "^~\\&"   # component, repetition, escape, subcomponent
 
-    Field lists are 1-based via index: fields[n] is HL7 field n
-    (index 0 holds the segment name; for MSH, fields[1] is '|').
+
+def encoding_characters(text):
+    """Field separator and encoding characters, read from MSH-1 and MSH-2."""
+    text = text.lstrip()
+    if not text.startswith("MSH") or len(text) < 8:
+        return "|", STANDARD_ENCODING
+    return text[3], text[4:8]
+
+
+def parse_message(text):
+    """Parse one HL7 v2 message into {segment_name: [field lists]}.
+
+    The field separator and encoding characters come from MSH-1 and MSH-2, so a
+    sender that uses e.g. '#' or '$' is read correctly; values are normalised to
+    the standard ^ ~ \\ & characters. Field lists are 1-based via index:
+    fields[n] is HL7 field n (index 0 holds the segment name; for MSH,
+    fields[1] is MSH-1 and fields[2] is MSH-2). Segment order is kept under
+    the key "_order" as (name, fields) pairs, for segments such as NTE that
+    belong to the segment before them.
     """
-    segments = {}
-    for raw in text.replace("\n", "\r").split("\r"):
+    fs, enc = encoding_characters(text)
+    translate = str.maketrans(dict(zip(enc, STANDARD_ENCODING, strict=True)))
+    segments = {"_order": []}
+    for raw in text.replace("\r\n", "\r").replace("\n", "\r").split("\r"):
         raw = raw.strip()
         if not raw:
             continue
         name = raw[:3]
         if name == "MSH":
-            fields = ["MSH", "|"] + raw[4:].split("|")
+            fields = ["MSH", fs, STANDARD_ENCODING] + [
+                f.translate(translate) for f in raw[4:].split(fs)[1:]]
         else:
-            fields = raw.split("|")
+            fields = [f.translate(translate) for f in raw.split(fs)]
         segments.setdefault(name, []).append(fields)
+        segments["_order"].append((name, fields))
     return segments
 
 
-def field(segments, name, number, occurrence=0):
+_ESCAPES = {"F": "|", "S": "^", "T": "&", "R": "~", "E": "\\", ".br": "\n"}
+
+
+def unescape(value):
+    """Decode HL7 escape sequences (\\F\\ \\S\\ \\T\\ \\R\\ \\E\\ \\.br\\ \\Xhh\\)."""
+    if "\\" not in value:
+        return value
+    out, i = [], 0
+    while i < len(value):
+        if value[i] == "\\":
+            j = value.find("\\", i + 1)
+            if j == -1:
+                out.append(value[i:])
+                break
+            code = value[i + 1:j]
+            if code in _ESCAPES:
+                out.append(_ESCAPES[code])
+            elif code.startswith("X") and len(code) > 1:
+                try:
+                    out.append(bytes.fromhex(code[1:]).decode("latin-1"))
+                except ValueError:
+                    out.append(value[i:j + 1])
+            else:
+                out.append(value[i:j + 1])   # unknown escape kept as sent
+            i = j + 1
+        else:
+            out.append(value[i])
+            i += 1
+    return "".join(out)
+
+
+def repetitions(segments, name, number, occurrence=0):
+    """All repetitions (~) of a field."""
     try:
-        return segments[name][occurrence][number].strip()
-    except (KeyError, IndexError, AttributeError):
+        raw = segments[name][occurrence][number]
+    except (KeyError, IndexError, TypeError):
+        return []
+    return [r.strip() for r in raw.split("~") if r.strip()]
+
+
+def field(segments, name, number, occurrence=0):
+    """First repetition of a field, still component-encoded (use component())."""
+    reps = repetitions(segments, name, number, occurrence)
+    return reps[0] if reps else ""
+
+
+def component(value, index=0, sub=None):
+    """One component (^) of a field, escape sequences decoded.
+
+    With sub, one subcomponent (&) of that component.
+    """
+    parts = (value or "").split("~")[0].split("^")
+    if index >= len(parts):
         return ""
-
-
-def component(value, index=0):
-    parts = (value or "").split("^")
-    return parts[index].strip() if index < len(parts) else ""
+    part = parts[index]
+    if sub is not None:
+        subs = part.split("&")
+        part = subs[sub] if sub < len(subs) else ""
+    return unescape(part.strip())
 
 
 def message_type(segments):
