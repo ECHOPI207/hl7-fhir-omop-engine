@@ -7,3 +7,8 @@ concept_id	concept_name	domain_id	vocabulary_id	concept_class_id	standard_concep
 320128	Essential hypertension	Condition	SNOMED	Clinical Finding	S	59621000	19700101	20991231	
 2000000010	Chronic kidney disease target A (FIXTURE)	Condition	SNOMED	Clinical Finding	S	FIX-A	19700101	20991231	
 2000000011	Chronic kidney disease target B (FIXTURE)	Condition	SNOMED	Clinical Finding	S	FIX-B	19700101	20991231	
+0	No matching concept	Metadata	None	Undefined		No matching concept	19700101	20991231	
+8507	MALE	Gender	Gender	Gender	S	M	19700101	20991231	
+8532	FEMALE	Gender	Gender	Gender	S	F	19700101	20991231	
+9201	Inpatient Visit	Visit	Visit	Visit	S	IP	19700101	20991231	
+32817	EHR	Type Concept	Type Concept	Type Concept	S	FIXTURE-32817	19700101	20991231	

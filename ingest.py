@@ -19,6 +19,7 @@ import argparse
 import hashlib
 import json
 import sqlite3
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -65,11 +66,32 @@ def digest(message):
     return hashlib.sha256(normalise(message).encode("utf-8")).hexdigest()
 
 
+BUSY_TIMEOUT_MS = 5000
+
+
 class Ledger:
+    """SQLite ledger. Each ingest runs in one BEGIN IMMEDIATE transaction, so the
+    duplicate check and the write cannot interleave with another process (an MLLP
+    receiver and a DLQ replay on the same file). A file database uses WAL, so
+    readers never block the writer, and a busy writer is waited for, not failed."""
+
     def __init__(self, db_path=":memory:", handler=default_handler):
-        self.con = sqlite3.connect(db_path)
+        self.con = sqlite3.connect(db_path, timeout=BUSY_TIMEOUT_MS / 1000, isolation_level=None)
+        self.con.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}")
+        if str(db_path) != ":memory:":
+            self.con.execute("PRAGMA journal_mode = WAL")
         self.con.executescript(SCHEMA)
         self.handler = handler
+
+    @contextmanager
+    def _transaction(self):
+        self.con.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+        except BaseException:
+            self.con.execute("ROLLBACK")
+            raise
+        self.con.execute("COMMIT")
 
     def close(self):
         self.con.close()
@@ -91,6 +113,10 @@ class Ledger:
 
     def ingest(self, message):
         """Record one message; returns (ack_code, status)."""
+        with self._transaction():
+            return self._ingest(message)
+
+    def _ingest(self, message):
         raw = normalise(message)
         sha = digest(raw)
         cid = control_id(parse_message(raw)) if raw.startswith("MSH") else ""
@@ -98,17 +124,14 @@ class Ledger:
                                  (cid,)).fetchone() if cid else None
         if known and known[0] == sha:
             self._log(cid, sha, "duplicate")
-            self.con.commit()
             return "AA", "duplicate"
         parked = self.con.execute("SELECT reason FROM dead_letter_queue WHERE sha256 = ?"
                                   " AND replayed_at IS NULL", (sha,)).fetchone()
         if parked:   # the same bad message again: logged, not queued twice
             self._log(cid, sha, "duplicate", parked[0])
-            self.con.commit()
             return "AE", "duplicate"
         if known:
             self._dead_letter(cid, sha, raw, "MSH-10 control ID re-used with different content")
-            self.con.commit()
             return "AE", "dead_letter"
         code, text = self.handler(raw)
         if code == "AA":
@@ -118,7 +141,6 @@ class Ledger:
         else:
             self._dead_letter(cid, sha, raw, text or code)
             status = "dead_letter"
-        self.con.commit()
         return code, status
 
     def ingest_feed(self, feed_text):
@@ -128,6 +150,10 @@ class Ledger:
         """Re-run every pending DLQ message; returns how many were accepted now."""
         if handler:
             self.handler = handler
+        with self._transaction():
+            return self._replay()
+
+    def _replay(self):
         rows = self.con.execute("SELECT id, control_id, sha256, raw FROM dead_letter_queue"
                                 " WHERE replayed_at IS NULL ORDER BY id").fetchall()
         accepted = 0
@@ -140,7 +166,6 @@ class Ledger:
                 self.con.execute("UPDATE dead_letter_queue SET replayed_at = ? WHERE id = ?", (now(), row_id))
                 self._log(cid, sha, "replayed")
                 accepted += 1
-        self.con.commit()
         return accepted
 
     def accepted_feed(self):

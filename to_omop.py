@@ -13,6 +13,7 @@ import csv
 import sqlite3
 from pathlib import Path
 
+from to_fhir import UCUM_CODE
 from vocab import CsvConceptMap
 
 HERE = Path(__file__).parent
@@ -41,6 +42,11 @@ def _mapper(concept_map):
     if hasattr(concept_map, "standard"):
         return concept_map
     return CsvConceptMap(concept_map)
+
+
+def _ucum(unit):
+    """HL7 v2 unit as sent -> UCUM code for the vocabulary lookup (10^9/L -> 10*9/L)."""
+    return UCUM_CODE.get(unit, unit)
 
 
 def _d(dt):
@@ -119,7 +125,7 @@ def build_omop(patients, encounters, labs, conditions, concept_map):
             "measurement_time": None, "measurement_type_concept_id": EHR_TYPE_CONCEPT_ID,
             "operator_concept_id": 0, "value_as_number": l["value"],
             "value_as_concept_id": 0,
-            "unit_concept_id": vocab.standard("UCUM", l["unit"])[0] if l["unit"] else 0,
+            "unit_concept_id": vocab.standard("UCUM", _ucum(l["unit"]))[0] if l["unit"] else 0,
             "range_low": None, "range_high": None,
             "provider_id": None,
             "visit_occurrence_id": visit_ids.get(l["visit"]) if l["visit"] else None,
@@ -127,7 +133,7 @@ def build_omop(patients, encounters, labs, conditions, concept_map):
             "measurement_source_value": l["code"],
             "measurement_source_concept_id": vocab.source("LOINC", l["code"]),
             "unit_source_value": l["unit"] or None,
-            "unit_source_concept_id": vocab.source("UCUM", l["unit"]) if l["unit"] else 0,
+            "unit_source_concept_id": vocab.source("UCUM", _ucum(l["unit"])) if l["unit"] else 0,
             "value_source_value": None, "measurement_event_id": None,
             "meas_event_field_concept_id": 0})
 

@@ -12,6 +12,7 @@ authors = [{ name = "Mohamed Mostafa Mohamed" }]
 requires-python = ">=3.12"
 dependencies = [
     "pandas>=2.2",
+    "psycopg[binary]>=3.2",
     "matplotlib>=3.9",
     "reportlab>=4.2",
     "pypdf>=5.0",
@@ -28,14 +29,14 @@ hl7-ingest = "ingest:main"
 
 [tool.setuptools]
 py-modules = ["hl7_parser", "to_fhir", "to_omop", "dq_checks", "run_pipeline", "mllp",
-              "mllp_sender", "ingest", "vocab", "build_report"]
+              "mllp_sender", "ingest", "vocab", "build_report", "omop_postgres", "deid"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=hl7_parser --cov=to_fhir --cov=to_omop --cov=ingest --cov=mllp --cov=vocab --cov-fail-under=80"
+addopts = "--cov=hl7_parser --cov=to_fhir --cov=to_omop --cov=ingest --cov=mllp --cov=vocab --cov=omop_postgres --cov=deid --cov-fail-under=80"
 
 [tool.mypy]
 python_version = "3.12"
 ignore_missing_imports = true
 files = ["hl7_parser.py", "to_fhir.py", "to_omop.py", "dq_checks.py", "run_pipeline.py", "mllp.py",
-         "mllp_sender.py", "ingest.py", "vocab.py", "build_report.py", "hl7_feed/generate_feed.py"]
+         "mllp_sender.py", "ingest.py", "vocab.py", "build_report.py", "omop_postgres.py", "deid.py", "hl7_feed/generate_feed.py"]

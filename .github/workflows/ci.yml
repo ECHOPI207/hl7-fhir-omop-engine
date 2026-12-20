@@ -3,6 +3,17 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: omop
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_DSN: postgresql://postgres:postgres@localhost:5432/omop
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,13 +27,23 @@ jobs:
         run: ruff check .
       - name: Type check (mypy)
         run: mypy
-      - name: Tests with coverage
+      - name: Tests with coverage (PostgreSQL tests included)
         run: python -m pytest
-  docker:
+  omop-postgres-dqd:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build the image and run it
+      - name: docker-compose.omop.yml with the test vocabulary (load, keys, FKs, DQD)
+        env:
+          ATHENA_DIR: ./tests/fixtures/mini_athena
         run: |
-          docker build -t app .
-          docker run --rm app
+          sudo chmod -R a+w omop
+          docker compose -f docker-compose.omop.yml up -d db
+          docker compose -f docker-compose.omop.yml run --rm --build load
+          docker compose -f docker-compose.omop.yml run --rm --build --no-deps dqd
+          docker compose -f docker-compose.omop.yml down
+      - name: Results
+        if: always()
+        run: |
+          cat omop/postgres_load_report.json
+          cat omop/dqd/dqd_summary.json

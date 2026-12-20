@@ -14,6 +14,8 @@ HERE = Path(__file__).parent
 def main(argv=None):
     ap = argparse.ArgumentParser(description="HL7 v2 -> FHIR R4 -> OMOP CDM v5.4")
     ap.add_argument("--vocab", help="folder with Athena CONCEPT.csv and CONCEPT_RELATIONSHIP.csv")
+    ap.add_argument("--deidentify", action="store_true",
+                    help="pseudonymise ids, shift dates per person, cap ages; key in OMOP_DEID_KEY")
     args = ap.parse_args(argv)
     feed = (HERE / "hl7_feed" / "feed.hl7").read_text()
     manifest = json.loads((HERE / "hl7_feed" / "feed_manifest.json").read_text())
@@ -26,6 +28,11 @@ def main(argv=None):
         tables = build_omop(patients, encounters, labs, conditions, AthenaVocabulary(args.vocab))
     else:
         tables = build_omop(patients, encounters, labs, conditions, concept_map)
+    deid_summary = None
+    if args.deidentify:
+        from deid import deidentify, key_from_env
+        deid_summary = deidentify(tables, key_from_env(), tables.excluded["extraction_date"],
+                                  tables.excluded)
     write_omop(tables)
     checks, coverage, cohorts = run_checks()
 
@@ -68,6 +75,7 @@ def main(argv=None):
         "concept_coverage": coverage,
         "cohorts": cohorts,
         "error_log_entries": len(log),
+        "deidentification": deid_summary,
         "unmapped_codes": sorted({l["code"] for l in labs
                                   if (("LOINC", l["code"]) not in concept_map
                                       or concept_map[("LOINC", l["code"])]["omop_concept_id"] == "0")}),

@@ -28,10 +28,43 @@ python run_pipeline.py --vocab /path/to/athena_download   # CONCEPT.csv + CONCEP
 ```
 source codes are found as their own concepts (source_concept_id filled) and followed through "Maps to", one row per standard target. `tests/fixtures/mini_athena/` is a small synthetic fixture in Athena's format for the tests, not Athena data.
 
+## OMOP on PostgreSQL
+```bash
+python omop_postgres.py --dsn postgresql://postgres@localhost:5432/omop \
+  --vocab /path/to/athena_download --fk
+Rscript dqd/run_dqd.R        # OHDSI Data Quality Dashboard on the loaded schema
+```
+`omop_postgres.py` creates every CDM v5.4 table with OHDSI's own PostgreSQL DDL (`omop_ddl/`, pinned commit), loads the Athena vocabulary files and the engine's output, adds a `cdm_source` row, then applies OHDSI's primary keys, indices and, with `--fk`, all 178 foreign keys. It then checks every concept column: a non-zero id must exist, be valid, be standard and sit in the expected domain. The result goes to `omop/postgres_load_report.json` and the exit code is non-zero on any failure.
+
+It also builds `condition_era` in the database with the OHDSI 30-day rule.
+
+With a real Athena download, one set of commands runs the whole thing in Docker (PostgreSQL 16, the load, then OHDSI DQD v2.9.1); see the header of `docker-compose.omop.yml`. Results land in `omop/postgres_load_report.json` and `omop/dqd/`.
+
+**Result with the real Athena vocabulary** (v5.0 29-AUG-26, 10.2 million concepts; details in `docs/results/athena_2026-12-20/`): all OHDSI primary and foreign keys applied, 12 of 12 concept checks pass, every condition maps to a standard SNOMED concept, and DQD passes 2,331 of 2,340 checks (99.62%) with 0 conformance and 0 plausibility failures. The 9 completeness failures are tables the feed has no data for (4), fields not mapped yet (3), units sent as `10^9/L` (now looked up as UCUM `10*9/L`) and one local test code.
+
+**CI result, test vocabulary only** (`tests/fixtures/mini_athena`): the load applies all OHDSI primary and foreign keys, every concept check passes, and DQD runs 2,340 checks: 2,326 pass (99.4%), 0 conformance and 0 plausibility failures. The 14 failures are all completeness:
+- 4 because the feed has no drugs, procedures or observations;
+- 3 because admit source, discharge disposition and condition status are not mapped yet;
+- 7 measure mapping coverage, which the 13-concept test vocabulary cannot show. 
+
+OHDSI's v5.4 key script has no primary key on `VOCABULARY` while its foreign keys point at it, so PostgreSQL refuses them; the loader adds that one key (see `omop_ddl/NOTICE.md`).
+
+## De-identification before OMOP
+```bash
+export OMOP_DEID_KEY='a secret of 32+ characters, kept outside the repo'
+python run_pipeline.py --deidentify
+```
+- MRN and visit number become keyed HMAC-SHA256 pseudonyms (128 bits), stable across loads with the same key.
+- All dates of one person move by the same 1 to 365 days, so lengths of stay and lab intervals stay exact.
+- Only the year of birth is kept, and ages above 89 at extraction are grouped at 90.
+- The list of persons left out of the load holds pseudonyms, not MRNs.
+
+How this relates to HIPAA: removing the MRN, keeping the birth year only and grouping ages above 89 match those Safe Harbor elements. Shifted dates are not Safe Harbor (it keeps no date element but the year), and a keyed hash of the MRN counts as a code derived from an identifier. The output is a pseudonymised research data set of the kind used under expert determination or a data use agreement; `deid.py` says what strict Safe Harbor would also need.
+
 ## Interface engine
 - **Parser:** separators from MSH-1/MSH-2, escape sequences, repetitions and subcomponents; ADT^A01/A03/A08/A40 and ORU^R01 with corrected results (OBX-11 = C) and NTE notes.
 - **MLLP:** `python mllp.py serve --port 2575 --db ingestion.db` answers each message with an HL7 ACK (AA / AE / AR with ERR). `python mllp_sender.py hl7_feed/feed.hl7 --port 2575` sent the 773-message feed in one local run: 771 AA, 2 AE, about 5,600 msg/s, p95 latency 0.27 ms (loopback, one connection).
-- **Idempotent ledger and DLQ:** `ingest.py` keys every message by MSH-10 and SHA-256. Ingesting the feed twice leaves 763 accepted messages and 2 dead letters; a re-used control ID with new content goes to the DLQ, and `python ingest.py replay-dlq` re-runs parked messages after a fix.
+- **Idempotent ledger and DLQ:** `ingest.py` keys every message by MSH-10 and SHA-256. Each message is checked and stored in one `BEGIN IMMEDIATE` transaction on a WAL database with a 5-second busy timeout, so a receiver and a DLQ replay can share the file without a lost or doubled message. Ingesting the feed twice leaves 763 accepted messages and 2 dead letters; a re-used control ID with new content goes to the DLQ, and `python ingest.py replay-dlq` re-runs parked messages after a fix.
 
 ## Reproduce
 ```bash
@@ -50,6 +83,8 @@ CI runs these on every push, plus the official HL7 FHIR Validator. Design decisi
 
 ## Layout
 - `hl7_parser.py`, `to_fhir.py`, `to_omop.py` — the three stages
+- `deid.py` — pseudonyms, per-person date shifting and age grouping before OMOP
+- `omop_postgres.py`, `omop_ddl/`, `dqd/` — PostgreSQL load with the OHDSI DDL, and the DQD run
 - `mapping/` — code-system mappings; `hl7_feed/` — input feed; `fhir_bundles/`, `omop/` — outputs
 
 ---

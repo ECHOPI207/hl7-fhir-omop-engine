@@ -1,0 +1,8 @@
+vocabulary_id	vocabulary_name	vocabulary_reference	vocabulary_version	vocabulary_concept_id
+None	None (FIXTURE)	fixture	FIXTURE	0
+Gender	Gender (FIXTURE)	fixture		0
+Visit	Visit (FIXTURE)	fixture		0
+Type Concept	Type Concept (FIXTURE)	fixture		0
+ICD10CM	ICD10CM (FIXTURE)	fixture		0
+LOINC	LOINC (FIXTURE)	fixture		0
+SNOMED	SNOMED (FIXTURE)	fixture		0

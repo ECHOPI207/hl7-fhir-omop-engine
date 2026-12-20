@@ -1,0 +1,95 @@
+{
+  "vocabulary_version": "v5.0 29-AUG-26",
+  "overview": {
+    "countTotal": 2340,
+    "countPassed": 2331,
+    "countErrorFailed": 0,
+    "countThresholdFailed": 9,
+    "countOverallFailed": 9,
+    "percentPassed": 99.62,
+    "percentFailed": 0.38,
+    "countTotalPlausibility": 811,
+    "countTotalConformance": 1039,
+    "countTotalCompleteness": 490,
+    "countFailedPlausibility": 0,
+    "countFailedConformance": 0,
+    "countFailedCompleteness": 9,
+    "countPassedPlausibility": 99,
+    "countPassedConformance": 563,
+    "countPassedCompleteness": 130
+  },
+  "failed": [
+    {
+      "checkName": "measurePersonCompleteness",
+      "cdmTableName": "DRUG_EXPOSURE",
+      "cdmFieldName": null,
+      "conceptId": null,
+      "numViolatedRows": 201,
+      "pctViolatedRows": 1
+    },
+    {
+      "checkName": "measurePersonCompleteness",
+      "cdmTableName": "PROCEDURE_OCCURRENCE",
+      "cdmFieldName": null,
+      "conceptId": null,
+      "numViolatedRows": 201,
+      "pctViolatedRows": 1
+    },
+    {
+      "checkName": "measurePersonCompleteness",
+      "cdmTableName": "OBSERVATION",
+      "cdmFieldName": null,
+      "conceptId": null,
+      "numViolatedRows": 201,
+      "pctViolatedRows": 1
+    },
+    {
+      "checkName": "measurePersonCompleteness",
+      "cdmTableName": "DRUG_ERA",
+      "cdmFieldName": null,
+      "conceptId": null,
+      "numViolatedRows": 201,
+      "pctViolatedRows": 1
+    },
+    {
+      "checkName": "standardConceptRecordCompleteness",
+      "cdmTableName": "CONDITION_OCCURRENCE",
+      "cdmFieldName": "CONDITION_STATUS_CONCEPT_ID",
+      "conceptId": null,
+      "numViolatedRows": 198,
+      "pctViolatedRows": 1
+    },
+    {
+      "checkName": "standardConceptRecordCompleteness",
+      "cdmTableName": "MEASUREMENT",
+      "cdmFieldName": "UNIT_CONCEPT_ID",
+      "conceptId": null,
+      "numViolatedRows": 151,
+      "pctViolatedRows": 0.1648
+    },
+    {
+      "checkName": "standardConceptRecordCompleteness",
+      "cdmTableName": "VISIT_OCCURRENCE",
+      "cdmFieldName": "ADMITTED_FROM_CONCEPT_ID",
+      "conceptId": null,
+      "numViolatedRows": 198,
+      "pctViolatedRows": 1
+    },
+    {
+      "checkName": "standardConceptRecordCompleteness",
+      "cdmTableName": "VISIT_OCCURRENCE",
+      "cdmFieldName": "DISCHARGED_TO_CONCEPT_ID",
+      "conceptId": null,
+      "numViolatedRows": 198,
+      "pctViolatedRows": 1
+    },
+    {
+      "checkName": "sourceValueCompleteness",
+      "cdmTableName": "MEASUREMENT",
+      "cdmFieldName": "MEASUREMENT_SOURCE_VALUE",
+      "conceptId": null,
+      "numViolatedRows": 1,
+      "pctViolatedRows": 0.1111
+    }
+  ]
+}
