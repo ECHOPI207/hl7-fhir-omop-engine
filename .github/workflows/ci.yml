@@ -67,6 +67,8 @@ jobs:
         with:
           use-public-rspm: true
       - name: Install OHDSI Data Quality Dashboard
+        env:
+          GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
         run: |
           sudo R CMD javareconf
           Rscript -e 'install.packages(c("remotes", "DatabaseConnector", "SqlRender", "ParallelLogger", "dplyr", "jsonlite", "rJava", "plyr", "stringr", "rlang", "tidyselect", "readr", "magrittr"))'
