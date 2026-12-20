@@ -1,0 +1,160 @@
+{
+  "schema": "cdm",
+  "cdm_version": "5.4",
+  "ddl": "OHDSI CommonDataModel (see omop_ddl/NOTICE.md)",
+  "vocabulary": {
+    "folder": "vocab",
+    "rows": {
+      "vocabulary": 134,
+      "domain": 50,
+      "concept_class": 433,
+      "relationship": 724,
+      "concept": 10185588,
+      "concept_relationship": 54475934,
+      "concept_synonym": 5479952,
+      "concept_ancestor": 86467774,
+      "drug_strength": 2966568
+    }
+  },
+  "vocabulary_version": "v5.0 29-AUG-26",
+  "cdm_rows": {
+    "person": 201,
+    "observation_period": 201,
+    "visit_occurrence": 198,
+    "condition_occurrence": 198,
+    "measurement": 916,
+    "condition_era": 198
+  },
+  "primary_keys": true,
+  "indices": true,
+  "foreign_keys": true,
+  "checks": [
+    {
+      "table": "person",
+      "column": "gender_concept_id",
+      "domain": "Gender",
+      "mapped": 199,
+      "unmapped": 2,
+      "missing": 0,
+      "invalid": 0,
+      "non_standard": 0,
+      "wrong_domain": 0,
+      "passed": true
+    },
+    {
+      "table": "visit_occurrence",
+      "column": "visit_concept_id",
+      "domain": "Visit",
+      "mapped": 198,
+      "unmapped": 0,
+      "missing": 0,
+      "invalid": 0,
+      "non_standard": 0,
+      "wrong_domain": 0,
+      "passed": true
+    },
+    {
+      "table": "visit_occurrence",
+      "column": "visit_type_concept_id",
+      "domain": "Type Concept",
+      "mapped": 198,
+      "unmapped": 0,
+      "missing": 0,
+      "invalid": 0,
+      "non_standard": 0,
+      "wrong_domain": 0,
+      "passed": true
+    },
+    {
+      "table": "condition_occurrence",
+      "column": "condition_concept_id",
+      "domain": "Condition",
+      "mapped": 198,
+      "unmapped": 0,
+      "missing": 0,
+      "invalid": 0,
+      "non_standard": 0,
+      "wrong_domain": 0,
+      "passed": true
+    },
+    {
+      "table": "condition_occurrence",
+      "column": "condition_type_concept_id",
+      "domain": "Type Concept",
+      "mapped": 198,
+      "unmapped": 0,
+      "missing": 0,
+      "invalid": 0,
+      "non_standard": 0,
+      "wrong_domain": 0,
+      "passed": true
+    },
+    {
+      "table": "measurement",
+      "column": "measurement_concept_id",
+      "domain": "Measurement",
+      "mapped": 909,
+      "unmapped": 7,
+      "missing": 0,
+      "invalid": 0,
+      "non_standard": 0,
+      "wrong_domain": 0,
+      "passed": true
+    },
+    {
+      "table": "measurement",
+      "column": "measurement_type_concept_id",
+      "domain": "Type Concept",
+      "mapped": 916,
+      "unmapped": 0,
+      "missing": 0,
+      "invalid": 0,
+      "non_standard": 0,
+      "wrong_domain": 0,
+      "passed": true
+    },
+    {
+      "table": "measurement",
+      "column": "unit_concept_id",
+      "domain": "Unit",
+      "mapped": 765,
+      "unmapped": 151,
+      "missing": 0,
+      "invalid": 0,
+      "non_standard": 0,
+      "wrong_domain": 0,
+      "passed": true
+    },
+    {
+      "table": "observation_period",
+      "column": "period_type_concept_id",
+      "domain": "Type Concept",
+      "mapped": 201,
+      "unmapped": 0,
+      "missing": 0,
+      "invalid": 0,
+      "non_standard": 0,
+      "wrong_domain": 0,
+      "passed": true
+    },
+    {
+      "table": "condition_occurrence",
+      "column": "condition_source_concept_id",
+      "missing": 0,
+      "passed": true
+    },
+    {
+      "table": "measurement",
+      "column": "measurement_source_concept_id",
+      "missing": 0,
+      "passed": true
+    },
+    {
+      "table": "measurement",
+      "column": "unit_source_concept_id",
+      "missing": 0,
+      "passed": true
+    }
+  ],
+  "passed": true
+}

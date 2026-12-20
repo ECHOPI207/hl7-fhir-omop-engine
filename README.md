@@ -40,10 +40,12 @@ It also builds `condition_era` in the database with the OHDSI 30-day rule.
 
 With a real Athena download, one set of commands runs the whole thing in Docker (PostgreSQL 16, the load, then OHDSI DQD v2.9.1); see the header of `docker-compose.omop.yml`. Results land in `omop/postgres_load_report.json` and `omop/dqd/`.
 
+**Result with the real Athena vocabulary** (v5.0 29-AUG-26, 10.2 million concepts; details in `docs/results/athena_2026-12-20/`): all OHDSI primary and foreign keys applied, 12 of 12 concept checks pass, every condition maps to a standard SNOMED concept, and DQD passes 2,331 of 2,340 checks (99.62%) with 0 conformance and 0 plausibility failures. The 9 completeness failures are tables the feed has no data for (4), fields not mapped yet (3), units sent as `10^9/L` (now looked up as UCUM `10*9/L`) and one local test code.
+
 **CI result, test vocabulary only** (`tests/fixtures/mini_athena`): the load applies all OHDSI primary and foreign keys, every concept check passes, and DQD runs 2,340 checks: 2,326 pass (99.4%), 0 conformance and 0 plausibility failures. The 14 failures are all completeness:
 - 4 because the feed has no drugs, procedures or observations;
 - 3 because admit source, discharge disposition and condition status are not mapped yet;
-- 7 measure mapping coverage, which the 13-concept test vocabulary cannot show. These numbers are replaced by the real-Athena run once it is committed.
+- 7 measure mapping coverage, which the 13-concept test vocabulary cannot show. 
 
 OHDSI's v5.4 key script has no primary key on `VOCABULARY` while its foreign keys point at it, so PostgreSQL refuses them; the loader adds that one key (see `omop_ddl/NOTICE.md`).
 

@@ -95,6 +95,27 @@ def _copy(cur: psycopg.Cursor[Any], table: str, path: Path, *, athena: bool) -> 
     return int(cur.rowcount)
 
 
+def _load_cpt4(cur: psycopg.Cursor[Any], path: Path) -> int:
+    """Athena ships CPT4 concepts without names (CPT4 is licensed through UMLS),
+    in CONCEPT_CPT4.csv, while CONCEPT_RELATIONSHIP still points at them. Load
+    them with a placeholder name ('CPT4 ' + code) so every OHDSI foreign key holds;
+    Athena's cpt4 tool with a UMLS key fills the real names instead."""
+    cur.execute("CREATE TEMP TABLE concept_cpt4 (LIKE concept)")
+    cur.execute("ALTER TABLE concept_cpt4 ALTER COLUMN concept_name DROP NOT NULL")
+    _copy(cur, "concept_cpt4", path, athena=True)
+    cur.execute("""
+        INSERT INTO concept
+        SELECT c.concept_id, COALESCE(NULLIF(c.concept_name, ''), 'CPT4 ' || c.concept_code),
+               c.domain_id, c.vocabulary_id, c.concept_class_id, c.standard_concept, c.concept_code,
+               c.valid_start_date, c.valid_end_date, c.invalid_reason
+        FROM concept_cpt4 c
+        WHERE NOT EXISTS (SELECT 1 FROM concept x WHERE x.concept_id = c.concept_id)
+    """)
+    added = int(cur.rowcount)
+    cur.execute("DROP TABLE concept_cpt4")
+    return added
+
+
 def _scalar(cur: psycopg.Cursor[Any], sql: str, params: tuple[Any, ...] = ()) -> Any:
     cur.execute(sql, params)
     row = cur.fetchone()
@@ -191,6 +212,9 @@ def load(
                 path = vocab / fname
                 if path.exists():
                     vocab_rows[table] = _copy(cur, table, path, athena=True)
+            cpt4 = vocab / "CONCEPT_CPT4.csv"
+            if cpt4.exists():
+                vocab_rows["concept_cpt4"] = _load_cpt4(cur, cpt4)
         report["vocabulary"] = {"folder": vocab.name if vocab else None, "rows": vocab_rows}
         report["vocabulary_version"] = (
             _scalar(cur, "SELECT vocabulary_version FROM vocabulary WHERE vocabulary_id = 'None'")

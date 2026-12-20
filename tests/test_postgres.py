@@ -128,3 +128,35 @@ def test_condition_era_merges_within_30_days(tmp_path):
                                       condition_occurrence_count
                                FROM cdm_era2.condition_era ORDER BY 1""").fetchall()
     assert eras == [("2025-01-01", "2025-01-22", 2), ("2025-03-22", "2025-03-23", 1)]
+
+
+def test_cpt4_concepts_without_names_get_a_placeholder(cdm_dir, tmp_path):
+    import shutil
+
+    import psycopg
+
+    import omop_postgres
+
+    vocab = tmp_path / "vocab"
+    shutil.copytree(FIXTURE, vocab)
+    header = (FIXTURE / "CONCEPT.csv").read_text().splitlines()[0]
+    (vocab / "CONCEPT_CPT4.csv").write_text(
+        header + "\n2000000099\t\tProcedure\tCPT4\tCPT4\tS\t99999\t19700101\t20991231\t\n")
+    with open(vocab / "VOCABULARY.csv", "a") as fh:
+        fh.write("CPT4\tCPT4 (FIXTURE)\tfixture\t\t0\n")
+    with open(vocab / "DOMAIN.csv", "a") as fh:
+        fh.write("Procedure\tProcedure (FIXTURE)\t0\n")
+    with open(vocab / "CONCEPT_CLASS.csv", "a") as fh:
+        fh.write("CPT4\tCPT4 (FIXTURE)\t0\n")
+    out, _ = cdm_dir
+    report = omop_postgres.load(DSN, schema="cdm_cpt4", vocab=vocab, omop_dir=out, fk=True)
+    assert report["vocabulary"]["rows"]["concept_cpt4"] == 1
+    with psycopg.connect(DSN) as conn:
+        name = conn.execute("SELECT concept_name FROM cdm_cpt4.concept WHERE concept_id = 2000000099").fetchone()
+    assert name == ("CPT4 99999",)
+
+
+def test_hl7_unit_is_looked_up_as_ucum():
+    from to_omop import _ucum
+    assert _ucum("10^9/L") == "10*9/L"
+    assert _ucum("mg/dL") == "mg/dL"

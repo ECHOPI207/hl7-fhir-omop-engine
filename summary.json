@@ -160,6 +160,7 @@
   "persons_with_inpatient_visit": 198
  },
  "error_log_entries": 236,
+ "deidentification": null,
  "unmapped_codes": [
   "XYZ-999"
  ]
