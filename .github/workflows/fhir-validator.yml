@@ -15,6 +15,23 @@ jobs:
         run: |
           java -jar validator_cli.jar fhir_bundles/*.json -version 4.0.1 \
             -output validator-report.json -html-output validator-report.html
+      - name: Summarise validator issues
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, collections
+          d = json.load(open("validator-report.json"))
+          oos = [d] if d.get("resourceType") == "OperationOutcome" else [e["resource"] for e in d.get("entry", [])]
+          counts, lines = collections.Counter(), []
+          for oo in oos:
+              for i in oo.get("issue", []):
+                  counts[i["severity"]] += 1
+                  if i["severity"] in ("fatal", "error", "warning"):
+                      where = (i.get("expression") or i.get("location") or [""])[0]
+                      lines.append(f'{i["severity"].upper()}: {where} :: {i.get("details", {}).get("text", "")}')
+          print(dict(counts))
+          print("\n".join(lines))
+          PY
       - name: Upload validator report
         if: always()
         uses: actions/upload-artifact@v4
