@@ -216,3 +216,23 @@ def test_28_omop_v54_type_concepts(omop):
     assert {r["visit_type_concept_id"] for r in omop["visit_occurrence"]} == {EHR_TYPE_CONCEPT_ID}
     assert {r["measurement_type_concept_id"] for r in omop["measurement"]} == {EHR_TYPE_CONCEPT_ID}
     assert {r["condition_type_concept_id"] for r in omop["condition_occurrence"]} == {EHR_TYPE_CONCEPT_ID}
+
+
+def test_29_every_bundle_entry_has_a_full_url(fhir):
+    for b in fhir[0].values():
+        for e in b["entry"]:
+            r = e["resource"]
+            assert e["fullUrl"].endswith(f"/{r['resourceType']}/{r['id']}")
+
+
+def test_30_loinc_display_is_the_official_name():
+    feed = (HERE / "hl7_feed" / "feed.hl7").read_text()
+    bundles = to_fhir(*build_canonical(feed)[:4])[0]
+    names = {k: v["source_name"] for (voc, k), v in load_concept_map().items() if voc == "LOINC"}
+    for b in bundles.values():
+        for e in b["entry"]:
+            r = e["resource"]
+            if r["resourceType"] == "Observation":
+                c = r["code"]["coding"][0]
+                if c["system"] == "http://loinc.org":
+                    assert c["display"] == names[c["code"]]

@@ -3,6 +3,7 @@
  "type": "collection",
  "entry": [
   {
+   "fullUrl": "http://hospital.example/fhir/Patient/pat-MRN000004",
    "resource": {
     "resourceType": "Patient",
     "id": "pat-MRN000004",
@@ -25,6 +26,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Encounter/enc-V000004",
    "resource": {
     "resourceType": "Encounter",
     "id": "enc-V000004",
@@ -44,6 +46,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000004-1",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000004-1",
@@ -53,9 +56,10 @@
       {
        "system": "http://loinc.org",
        "code": "2160-0",
-       "display": "Creatinine"
+       "display": "Creatinine [Mass/volume] in Serum or Plasma"
       }
-     ]
+     ],
+     "text": "Creatinine"
     },
     "subject": {
      "reference": "Patient/pat-MRN000004"
@@ -73,6 +77,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000004-2",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000004-2",
@@ -82,9 +87,10 @@
       {
        "system": "http://loinc.org",
        "code": "2951-2",
-       "display": "Sodium"
+       "display": "Sodium [Moles/volume] in Serum or Plasma"
       }
-     ]
+     ],
+     "text": "Sodium"
     },
     "subject": {
      "reference": "Patient/pat-MRN000004"
@@ -102,6 +108,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000004-3",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000004-3",
@@ -111,9 +118,10 @@
       {
        "system": "http://loinc.org",
        "code": "2345-7",
-       "display": "Glucose"
+       "display": "Glucose [Mass/volume] in Serum or Plasma"
       }
-     ]
+     ],
+     "text": "Glucose"
     },
     "subject": {
      "reference": "Patient/pat-MRN000004"
@@ -131,6 +139,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000004-4",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000004-4",
@@ -140,9 +149,10 @@
       {
        "system": "http://loinc.org",
        "code": "2093-3",
-       "display": "Cholesterol total"
+       "display": "Cholesterol [Mass/volume] in Serum or Plasma"
       }
-     ]
+     ],
+     "text": "Cholesterol total"
     },
     "subject": {
      "reference": "Patient/pat-MRN000004"
@@ -160,6 +170,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000004-5",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000004-5",
@@ -169,9 +180,10 @@
       {
        "system": "http://loinc.org",
        "code": "2823-3",
-       "display": "Potassium"
+       "display": "Potassium [Moles/volume] in Serum or Plasma"
       }
-     ]
+     ],
+     "text": "Potassium"
     },
     "subject": {
      "reference": "Patient/pat-MRN000004"
@@ -189,6 +201,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000004-6",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000004-6",
@@ -198,9 +211,10 @@
       {
        "system": "http://loinc.org",
        "code": "4548-4",
-       "display": "Hemoglobin A1c"
+       "display": "Hemoglobin A1c/Hemoglobin.total in Blood"
       }
-     ]
+     ],
+     "text": "Hemoglobin A1c"
     },
     "subject": {
      "reference": "Patient/pat-MRN000004"
@@ -218,6 +232,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000004-7",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000004-7",
@@ -227,9 +242,10 @@
       {
        "system": "http://loinc.org",
        "code": "6690-2",
-       "display": "Leukocytes"
+       "display": "Leukocytes [#/volume] in Blood by Automated count"
       }
-     ]
+     ],
+     "text": "Leukocytes"
     },
     "subject": {
      "reference": "Patient/pat-MRN000004"
@@ -239,7 +255,7 @@
      "value": 4.3,
      "unit": "10^9/L",
      "system": "http://unitsofmeasure.org",
-     "code": "10^9/L"
+     "code": "10*9/L"
     },
     "encounter": {
      "reference": "Encounter/enc-V000004"
@@ -247,6 +263,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Condition/cond-MRN000004-1",
    "resource": {
     "resourceType": "Condition",
     "id": "cond-MRN000004-1",
@@ -262,10 +279,10 @@
      "coding": [
       {
        "system": "http://hl7.org/fhir/sid/icd-10-cm",
-       "code": "E11",
-       "display": "Type 2 diabetes mellitus"
+       "code": "E11"
       }
-     ]
+     ],
+     "text": "Type 2 diabetes mellitus"
     },
     "subject": {
      "reference": "Patient/pat-MRN000004"

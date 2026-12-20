@@ -1,0 +1,44 @@
+name: Official FHIR Validator
+on: [push, pull_request]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Download the HL7 FHIR Validator
+        run: curl -sSL -o validator_cli.jar https://github.com/hapifhir/org.hl7.fhir.core/releases/latest/download/validator_cli.jar
+      - name: Validate FHIR R4 bundles
+        run: |
+          java -jar validator_cli.jar fhir_bundles/*.json -version 4.0.1 \
+            -output validator-report.json -html-output validator-report.html
+      - name: Summarise validator issues
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, collections
+          d = json.load(open("validator-report.json"))
+          oos = [d] if d.get("resourceType") == "OperationOutcome" else [e["resource"] for e in d.get("entry", [])]
+          counts, lines = collections.Counter(), []
+          for oo in oos:
+              for i in oo.get("issue", []):
+                  counts[i["severity"]] += 1
+                  if i["severity"] in ("fatal", "error", "warning"):
+                      where = (i.get("expression") or i.get("location") or [""])[0]
+                      lines.append(f'{i["severity"].upper()}: {where} :: {i.get("details", {}).get("text", "")}')
+          print(dict(counts))
+          print("\n".join(lines))
+          if counts["error"] or counts["fatal"]:
+              raise SystemExit(f"{counts['error'] + counts['fatal']} validation errors")
+          PY
+      - name: Upload validator report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fhir-validator-report
+          path: |
+            validator-report.json
+            validator-report.html

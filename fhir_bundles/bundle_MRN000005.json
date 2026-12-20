@@ -3,6 +3,7 @@
  "type": "collection",
  "entry": [
   {
+   "fullUrl": "http://hospital.example/fhir/Patient/pat-MRN000005",
    "resource": {
     "resourceType": "Patient",
     "id": "pat-MRN000005",
@@ -25,6 +26,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Encounter/enc-V000005",
    "resource": {
     "resourceType": "Encounter",
     "id": "enc-V000005",
@@ -44,6 +46,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000005-1",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000005-1",
@@ -55,7 +58,8 @@
        "code": "XYZ-999",
        "display": "Local assay X"
       }
-     ]
+     ],
+     "text": "Local assay X"
     },
     "subject": {
      "reference": "Patient/pat-MRN000005"
@@ -73,6 +77,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000005-2",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000005-2",
@@ -84,7 +89,8 @@
        "code": "XYZ-999",
        "display": "Local assay X"
       }
-     ]
+     ],
+     "text": "Local assay X"
     },
     "subject": {
      "reference": "Patient/pat-MRN000005"
@@ -102,6 +108,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000005-3",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000005-3",
@@ -111,9 +118,10 @@
       {
        "system": "http://loinc.org",
        "code": "6690-2",
-       "display": "Leukocytes"
+       "display": "Leukocytes [#/volume] in Blood by Automated count"
       }
-     ]
+     ],
+     "text": "Leukocytes"
     },
     "subject": {
      "reference": "Patient/pat-MRN000005"
@@ -123,7 +131,7 @@
      "value": 10.7,
      "unit": "10^9/L",
      "system": "http://unitsofmeasure.org",
-     "code": "10^9/L"
+     "code": "10*9/L"
     },
     "encounter": {
      "reference": "Encounter/enc-V000005"
@@ -131,6 +139,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Observation/obs-MRN000005-4",
    "resource": {
     "resourceType": "Observation",
     "id": "obs-MRN000005-4",
@@ -140,9 +149,10 @@
       {
        "system": "http://loinc.org",
        "code": "2951-2",
-       "display": "Sodium"
+       "display": "Sodium [Moles/volume] in Serum or Plasma"
       }
-     ]
+     ],
+     "text": "Sodium"
     },
     "subject": {
      "reference": "Patient/pat-MRN000005"
@@ -160,6 +170,7 @@
    }
   },
   {
+   "fullUrl": "http://hospital.example/fhir/Condition/cond-MRN000005-1",
    "resource": {
     "resourceType": "Condition",
     "id": "cond-MRN000005-1",
@@ -175,10 +186,10 @@
      "coding": [
       {
        "system": "http://hl7.org/fhir/sid/icd-10-cm",
-       "code": "K35",
-       "display": "Acute appendicitis"
+       "code": "K35"
       }
-     ]
+     ],
+     "text": "Acute appendicitis"
     },
     "subject": {
      "reference": "Patient/pat-MRN000005"
