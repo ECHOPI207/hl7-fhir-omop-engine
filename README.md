@@ -47,10 +47,22 @@ With a real Athena download, one set of commands runs the whole thing in Docker 
 
 OHDSI's v5.4 key script has no primary key on `VOCABULARY` while its foreign keys point at it, so PostgreSQL refuses them; the loader adds that one key (see `omop_ddl/NOTICE.md`).
 
+## De-identification before OMOP
+```bash
+export OMOP_DEID_KEY='a secret of 32+ characters, kept outside the repo'
+python run_pipeline.py --deidentify
+```
+- MRN and visit number become keyed HMAC-SHA256 pseudonyms (128 bits), stable across loads with the same key.
+- All dates of one person move by the same 1 to 365 days, so lengths of stay and lab intervals stay exact.
+- Only the year of birth is kept, and ages above 89 at extraction are grouped at 90.
+- The list of persons left out of the load holds pseudonyms, not MRNs.
+
+How this relates to HIPAA: removing the MRN, keeping the birth year only and grouping ages above 89 match those Safe Harbor elements. Shifted dates are not Safe Harbor (it keeps no date element but the year), and a keyed hash of the MRN counts as a code derived from an identifier. The output is a pseudonymised research data set of the kind used under expert determination or a data use agreement; `deid.py` says what strict Safe Harbor would also need.
+
 ## Interface engine
 - **Parser:** separators from MSH-1/MSH-2, escape sequences, repetitions and subcomponents; ADT^A01/A03/A08/A40 and ORU^R01 with corrected results (OBX-11 = C) and NTE notes.
 - **MLLP:** `python mllp.py serve --port 2575 --db ingestion.db` answers each message with an HL7 ACK (AA / AE / AR with ERR). `python mllp_sender.py hl7_feed/feed.hl7 --port 2575` sent the 773-message feed in one local run: 771 AA, 2 AE, about 5,600 msg/s, p95 latency 0.27 ms (loopback, one connection).
-- **Idempotent ledger and DLQ:** `ingest.py` keys every message by MSH-10 and SHA-256. Ingesting the feed twice leaves 763 accepted messages and 2 dead letters; a re-used control ID with new content goes to the DLQ, and `python ingest.py replay-dlq` re-runs parked messages after a fix.
+- **Idempotent ledger and DLQ:** `ingest.py` keys every message by MSH-10 and SHA-256. Each message is checked and stored in one `BEGIN IMMEDIATE` transaction on a WAL database with a 5-second busy timeout, so a receiver and a DLQ replay can share the file without a lost or doubled message. Ingesting the feed twice leaves 763 accepted messages and 2 dead letters; a re-used control ID with new content goes to the DLQ, and `python ingest.py replay-dlq` re-runs parked messages after a fix.
 
 ## Reproduce
 ```bash
@@ -69,6 +81,7 @@ CI runs these on every push, plus the official HL7 FHIR Validator. Design decisi
 
 ## Layout
 - `hl7_parser.py`, `to_fhir.py`, `to_omop.py` — the three stages
+- `deid.py` — pseudonyms, per-person date shifting and age grouping before OMOP
 - `omop_postgres.py`, `omop_ddl/`, `dqd/` — PostgreSQL load with the OHDSI DDL, and the DQD run
 - `mapping/` — code-system mappings; `hl7_feed/` — input feed; `fhir_bundles/`, `omop/` — outputs
 

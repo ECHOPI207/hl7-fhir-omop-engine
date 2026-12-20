@@ -475,3 +475,39 @@ def test_50_one_to_many_mapping_gives_one_condition_row_per_target():
     rows = build_omop(p, e, l, c, vocab)["condition_occurrence"]
     assert [r["condition_concept_id"] for r in rows] == [2000000010, 2000000011]
     assert {r["condition_source_concept_id"] for r in rows} == {2000000003}
+
+
+def test_ledger_file_uses_wal_and_waits_for_a_busy_writer(tmp_path):
+    import sqlite3
+    import threading
+    import time
+
+    from ingest import BUSY_TIMEOUT_MS, Ledger
+    db = tmp_path / "ledger.db"
+    feed = (HERE / "hl7_feed" / "feed.hl7").read_text()
+    first = feed.split("MSH|")[1]
+    with Ledger(db) as ledger:
+        assert ledger.con.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+        assert ledger.con.execute("PRAGMA busy_timeout").fetchone()[0] == BUSY_TIMEOUT_MS
+
+        # Another process holds the write lock for a moment; ingest waits instead of failing.
+        other = sqlite3.connect(db, isolation_level=None, check_same_thread=False)
+        other.execute("BEGIN IMMEDIATE")
+        release = threading.Timer(0.3, lambda: other.execute("COMMIT"))
+        release.start()
+        started = time.monotonic()
+        code, status = ledger.ingest("MSH|" + first)
+        release.join()
+        other.close()
+        assert time.monotonic() - started >= 0.25
+        assert status in {"accepted", "dead_letter"}
+
+
+def test_two_ledgers_on_one_file_store_a_message_once(tmp_path):
+    from ingest import Ledger
+    db = tmp_path / "ledger.db"
+    message = "MSH|" + (HERE / "hl7_feed" / "feed.hl7").read_text().split("MSH|")[1]
+    with Ledger(db) as a, Ledger(db) as b:
+        results = [a.ingest(message), b.ingest(message)]
+        assert a.counts()["accepted"] + a.counts()["dead_letter_pending"] == 1
+    assert results[1] in {("AA", "duplicate"), ("AE", "duplicate")}
