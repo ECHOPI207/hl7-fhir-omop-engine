@@ -25,6 +25,9 @@
   "missing_units": 3,
   "missing_dob": 2,
   "missing_gender": 2,
+  "demographic_updates": 0,
+  "patient_merges": 0,
+  "corrected_results": 0,
   "oru_before_admission": 102
  },
  "reconciliation": {

@@ -46,7 +46,8 @@ def build_canonical(feed_text):
     seen_control_ids = set()
     stats = {"messages_total": 0, "duplicates_skipped": 0, "rejected": 0,
              "repairs": 0, "stub_patients": 0, "unknown_lab_codes": 0,
-             "missing_units": 0, "missing_dob": 0, "missing_gender": 0}
+             "missing_units": 0, "missing_dob": 0, "missing_gender": 0,
+             "demographic_updates": 0, "patient_merges": 0, "corrected_results": 0}
     texts = split_feed(feed_text)
     stats["messages_total"] = len(texts)
 
@@ -130,6 +131,43 @@ def build_canonical(feed_text):
                                      "visit end repaired to admit time"})
                 dis = enc["admit"]
             enc["discharge"] = dis
+        elif mtype == "ADT^A08":
+            # Update patient information: newest demographics win
+            adt_patients.add(mrn)
+            p = ensure_patient(mrn, seg, cid)
+            name = field(seg, "PID", 5)
+            dob = parse_ts(field(seg, "PID", 7))
+            gender = field(seg, "PID", 8)
+            if component(name, 0):
+                p["family"], p["given"] = component(name, 0), component(name, 1)
+            if dob:
+                p["birth_date"] = dob.date().isoformat()
+            if gender in ("M", "F"):
+                p["gender"] = {"M": "male", "F": "female"}[gender]
+            stats["demographic_updates"] += 1
+            log.append({"level": "info", "control_id": cid,
+                        "issue": f"A08 demographics updated for {mrn}"})
+        elif mtype == "ADT^A40":
+            # Merge patient: MRG-1 (prior MRN) is folded into PID-3 (surviving MRN)
+            prior = component(field(seg, "MRG", 1), 0)
+            if not prior or prior == mrn:
+                stats["rejected"] += 1
+                log.append({"level": "error", "control_id": cid,
+                            "issue": "ADT^A40 rejected: MRG-1 prior identifier missing"})
+                continue
+            adt_patients.add(mrn)
+            ensure_patient(mrn, seg, cid)
+            patients.pop(prior, None)
+            adt_patients.discard(prior)
+            for e in encounters.values():
+                if e["mrn"] == prior:
+                    e["mrn"] = mrn
+            for row in labs + conditions:
+                if row["mrn"] == prior:
+                    row["mrn"] = mrn
+            stats["patient_merges"] += 1
+            log.append({"level": "info", "control_id": cid,
+                        "issue": f"A40 merged {prior} into {mrn}"})
         elif mtype == "ORU^R01":
             if mrn not in patients:
                 ensure_patient(mrn, seg, cid)
@@ -137,7 +175,17 @@ def build_canonical(feed_text):
                 log.append({"level": "info", "control_id": cid,
                             "issue": f"ORU arrived before any ADT for {mrn} (out-of-order feed); patient held pending ADT"})
             visit = field(seg, "PV1", 19) or None
-            for obx in seg.get("OBX", []):
+            last_lab = None
+            for seg_name, obx in seg["_order"]:
+                if seg_name == "NTE" and last_lab is not None:
+                    note = component(obx[3] if len(obx) > 3 else "", 0)
+                    if note:
+                        last_lab.setdefault("notes", []).append(note)
+                    continue
+                if seg_name != "OBX":
+                    continue
+                last_lab = None
+
                 def f(n):
                     return obx[n].strip() if len(obx) > n else ""
                 code = component(f(3), 0)
@@ -157,10 +205,31 @@ def build_canonical(feed_text):
                     stats["unknown_lab_codes"] += 1
                     log.append({"level": "warning", "control_id": cid,
                                 "issue": f"unknown lab code {code} kept as local coding"})
-                labs.append({"mrn": mrn, "visit": visit, "code": code,
-                             "display": disp, "value": value, "unit": unit,
-                             "flag": f(8), "when": parse_ts(f(14)) or parse_ts(field(seg, "OBR", 7)),
-                             "control_id": cid})
+                when = parse_ts(f(14)) or parse_ts(field(seg, "OBR", 7))
+                status = f(11) or "F"   # OBX-11 result status: F final, C corrected, P preliminary
+                lab = {"mrn": mrn, "visit": visit, "code": code,
+                       "display": disp, "value": value, "unit": unit,
+                       "flag": f(8), "when": when, "status": status,
+                       "control_id": cid}
+                if status == "C":
+                    # A corrected result replaces the earlier one for the same test
+                    for i, old in enumerate(labs):
+                        if (old["mrn"], old["code"], old["when"]) == (mrn, code, when):
+                            labs[i] = lab
+                            stats["corrected_results"] += 1
+                            log.append({"level": "info", "control_id": cid,
+                                        "issue": f"OBX-11=C corrected {code} for {mrn} "
+                                                 f"({old['value']} -> {value}); original replaced"})
+                            last_lab = lab
+                            break
+                    else:
+                        labs.append(lab)
+                        last_lab = lab
+                        log.append({"level": "warning", "control_id": cid,
+                                    "issue": f"corrected result {code} for {mrn} has no original; kept"})
+                    continue
+                labs.append(lab)
+                last_lab = lab
         else:
             log.append({"level": "warning", "control_id": cid,
                         "issue": f"unsupported message type {mtype}; ignored"})
@@ -209,7 +278,7 @@ def to_fhir(patients, encounters, labs, conditions):
         for j, l in enumerate(lab_by_mrn.get(mrn, []), 1):
             system = LOINC_SYSTEM if l["code"] in KNOWN_LOINC else LOCAL_SYSTEM
             obs = {"resourceType": "Observation", "id": f"obs-{mrn}-{j}",
-                   "status": "final",
+                   "status": {"C": "corrected", "P": "preliminary"}.get(l.get("status"), "final"),
                    "code": {"coding": [drop_none({
                                 "system": system, "code": l["code"],
                                 # display must be the code system's own name;
@@ -225,6 +294,8 @@ def to_fhir(patients, encounters, labs, conditions):
                                      else {"value": l["value"]})}
             if l["visit"]:
                 obs["encounter"] = {"reference": f"Encounter/enc-{l['visit']}"}
+            if l.get("notes"):
+                obs["note"] = [{"text": n} for n in l["notes"]]
             entries.append({"resource": obs}); counts["Observation"] += 1
         for j, c in enumerate(cond_by_mrn.get(mrn, []), 1):
             cond = {"resourceType": "Condition", "id": f"cond-{mrn}-{j}",

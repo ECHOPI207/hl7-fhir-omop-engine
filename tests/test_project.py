@@ -9,7 +9,7 @@ import pytest
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
-from hl7_parser import component, field, parse_message, parse_ts, split_feed
+from hl7_parser import component, field, parse_message, parse_ts, repetitions, split_feed, unescape
 from to_fhir import build_canonical, to_fhir
 from to_omop import EHR_TYPE_CONCEPT_ID, build_omop, load_concept_map
 
@@ -236,3 +236,78 @@ def test_30_loinc_display_is_the_official_name():
                 c = r["code"]["coding"][0]
                 if c["system"] == "http://loinc.org":
                     assert c["display"] == names[c["code"]]
+
+
+# --- HL7 v2 parser and message types --------------------------------------
+
+def hl7(*segments):
+    return "\r".join(segments)
+
+
+MSH = "MSH|^~\\&|EHR|HOSP|ENGINE|HOSP|{ts}||{type}|{cid}|P|2.5.1"
+
+
+def test_31_separators_are_read_from_msh():
+    msg = "MSH#$~\\&#EHR#HOSP#ENGINE#HOSP#20250101120000##ADT$A01#X1#P#2.5.1\rPID#1##MRN000777$$$HOSP$MR##DOE$JANE##19900101#F"
+    seg = parse_message(msg)
+    assert field(seg, "MSH", 9) == "ADT^A01"
+    assert component(field(seg, "PID", 3), 0) == "MRN000777"
+    assert component(field(seg, "PID", 5), 1) == "JANE"
+
+
+def test_32_escape_sequences_are_decoded():
+    assert unescape("O\\S\\BRIEN") == "O^BRIEN"
+    assert unescape("A\\F\\B\\T\\C\\R\\D\\E\\E") == "A|B&C~D\\E"
+    assert unescape("caf\\XE9\\") == "caf\u00e9"
+    seg = parse_message("PID|1||MRN1^^^HOSP^MR||O\\S\\BRIEN^ANN")
+    assert component(field(seg, "PID", 5), 0) == "O^BRIEN"
+
+
+def test_33_field_repetitions():
+    seg = parse_message("PID|1||MRN1^^^HOSP^MR~ALT9^^^OTHER^MR")
+    assert component(field(seg, "PID", 3), 0) == "MRN1"
+    assert [component(r, 0) for r in repetitions(seg, "PID", 3)] == ["MRN1", "ALT9"]
+
+
+def test_34_a08_updates_demographics():
+    a08 = hl7(MSH.format(ts="20250102090000", type="ADT^A08", cid="U1"),
+              "EVN|A08|20250102090000",
+              "PID|1||MRN000001^^^HOSP^MR||DOE^JONATHAN||19800513|M")
+    patients, *_, stats = build_canonical(A01 + "\r" + a08)
+    assert patients["MRN000001"]["given"] == "JONATHAN"
+    assert patients["MRN000001"]["birth_date"] == "1980-05-13"
+    assert stats["demographic_updates"] == 1
+
+
+def test_35_a40_merges_two_mrns():
+    second = A01.replace("MRN000001", "MRN000099").replace("T001", "T099").replace("V000001", "V000099")
+    a40 = hl7(MSH.format(ts="20250103090000", type="ADT^A40", cid="M1"),
+              "EVN|A40|20250103090000",
+              "PID|1||MRN000001^^^HOSP^MR||DOE^JOHN||19800512|M",
+              "MRG|MRN000099^^^HOSP^MR")
+    patients, encounters, labs, conditions, log, stats = build_canonical(hl7(A01, second, a40))
+    assert "MRN000099" not in patients
+    assert {e["mrn"] for e in encounters.values()} == {"MRN000001"}
+    assert stats["patient_merges"] == 1
+
+
+def test_36_corrected_result_replaces_the_original():
+    base = ("MSH|^~\\&|EHR|HOSP|ENGINE|HOSP|20250102100000||ORU^R01|{cid}|P|2.5.1\r"
+            "PID|1||MRN000001^^^HOSP^MR||DOE^JOHN||19800512|M\r"
+            "OBR|1||ORD1|LAB^Laboratory panel^L|||20250102100000\r"
+            "OBX|1|NM|2345-7^Glucose^LN||{value}|mg/dL|70-99|N|||{status}|||20250102100000")
+    feed = hl7(A01, base.format(cid="R1", value="250", status="F"),
+               base.format(cid="R2", value="125", status="C"))
+    patients, encounters, labs, conditions, log, stats = build_canonical(feed)
+    assert len(labs) == 1 and labs[0]["value"] == 125.0 and labs[0]["status"] == "C"
+    assert stats["corrected_results"] == 1
+    obs = first_observation(to_fhir(patients, encounters, labs, conditions)[0])
+    assert obs["status"] == "corrected"
+
+
+def test_37_nte_note_attaches_to_its_result():
+    oru = ORU_UNKNOWN + "\rNTE|1||Haemolysed sample, repeat advised per MSH protocol"
+    patients, encounters, labs, conditions, log, stats = build_canonical(hl7(A01, oru))
+    assert labs[0]["notes"] == ["Haemolysed sample, repeat advised per MSH protocol"]
+    obs = first_observation(to_fhir(patients, encounters, labs, conditions)[0])
+    assert obs["note"][0]["text"].startswith("Haemolysed")
