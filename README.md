@@ -27,6 +27,12 @@ python run_pipeline.py --vocab /path/to/athena_download   # CONCEPT.csv + CONCEP
 ```
 source codes are found as their own concepts (source_concept_id filled) and followed through "Maps to", one row per standard target. `tests/fixtures/mini_athena/` is a small synthetic fixture in Athena's format for the tests, not Athena data.
 
+## Independent data: Synthea
+The engine also runs on data it was not built around. `hl7_feed/synthea/feed.hl7` comes from [Synthea](https://github.com/synthetichealth/synthea), MITRE's open-source patient simulator, through `hl7_feed/synthea_to_hl7.py`: 111 patients, 511 inpatient and emergency encounters, 672 SNOMED CT diagnoses (96 distinct codes) and 9,720 laboratory results (99 distinct LOINC codes). The whole feed loads with 0 rejected messages and 0 log entries, FHIR and OMOP reconcile exactly with the canonical model, and the official FHIR Validator runs on its 111 bundles in CI. Getting there found a real limit: lab codes were treated as LOINC only if they were on an 8-code list, so the engine now accepts any code the sender marks LN in LOINC's form, reads DG1 codes as ICD-10-CM or SNOMED CT from DG1-3.3, and maps patient class E to Emergency Room Visit (9203). Without Athena only the curated codes map (13% of these results); with Athena all LOINC and SNOMED codes go through the vocabulary.
+```bash
+python run_pipeline.py --feed hl7_feed/synthea/feed.hl7 --out-dir results/synthea
+```
+
 ## Visit and diagnosis details
 The feed carries the admit source (PV1-14) and discharge disposition (PV1-36) as UB-04 codes, the way US senders usually fill those user-defined HL7 tables, and the diagnosis type (DG1-6, HL7 table 0052). They go to FHIR as `Encounter.hospitalization.admitSource` and `dischargeDisposition`, and to OMOP as `admitted_from_concept_id`, `discharged_to_concept_id` and `condition_status_concept_id`, resolved through Athena (UB04 Point of Origin, UB04 Pt dis status and Condition Status vocabularies) with no concept ids hard-coded. Without Athena those columns stay 0 with the source value kept.
 

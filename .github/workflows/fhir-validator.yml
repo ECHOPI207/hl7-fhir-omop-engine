@@ -18,10 +18,12 @@ jobs:
         run: |
           pip install -r requirements.txt
           python run_pipeline.py --all-bundles all_bundles > /dev/null
-          ls all_bundles | wc -l
-      - name: Validate FHIR R4 bundles (all patients)
+          python run_pipeline.py --feed hl7_feed/synthea/feed.hl7 --out-dir /tmp/synthea \
+            --all-bundles all_bundles/synthea > /dev/null
+          ls all_bundles | wc -l; ls all_bundles/synthea | wc -l
+      - name: Validate FHIR R4 bundles (all patients, own feed and Synthea feed)
         run: |
-          java -jar validator_cli.jar all_bundles/*.json -version 4.0.1 \
+          java -jar validator_cli.jar all_bundles/*.json all_bundles/synthea/*.json -version 4.0.1 \
             -output validator-report.json -html-output validator-report.html
       - name: Summarise validator issues
         if: always()

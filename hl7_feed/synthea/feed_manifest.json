@@ -1,0 +1,8 @@
+{
+ "source": "Synthea CSV export",
+ "patients": 111,
+ "encounters": 511,
+ "results": 9720,
+ "diagnoses": 672,
+ "messages": 1344
+}

@@ -43,7 +43,7 @@ class AthenaVocabulary:
     """Athena CONCEPT + CONCEPT_RELATIONSHIP, followed through 'Maps to'."""
 
     # The engine's vocabulary labels -> Athena vocabulary_id
-    VOCABULARY_IDS = {"LOINC": "LOINC", "ICD10CM": "ICD10CM", "UCUM": "UCUM",
+    VOCABULARY_IDS = {"LOINC": "LOINC", "ICD10CM": "ICD10CM", "UCUM": "UCUM", "SNOMED": "SNOMED",
                       "UB04_ORIGIN": "UB04 Point of Origin",
                       "UB04_DISCHARGE": "UB04 Pt dis status",
                       "CONDITION_STATUS": "Condition Status"}

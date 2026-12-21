@@ -2,12 +2,22 @@
 import csv
 import html
 import json
+import re
 from pathlib import Path
 
 from hl7_parser import component, control_id, field, message_type, parse_message, parse_ts, split_feed
 
 LOINC_SYSTEM = "http://loinc.org"
 ICD10_SYSTEM = "http://hl7.org/fhir/sid/icd-10-cm"
+SNOMED_SYSTEM = "http://snomed.info/sct"
+# DG1-3.3 coding system (HL7 table 0396) -> (vocabulary label, FHIR system)
+DIAGNOSIS_SYSTEMS = {"I10": ("ICD10CM", ICD10_SYSTEM), "I10C": ("ICD10CM", ICD10_SYSTEM),
+                     "SCT": ("SNOMED", SNOMED_SYSTEM)}
+# PV1-2 patient class -> (FHIR v3 ActCode, display, OMOP visit concept)
+# 9201 Inpatient Visit, 9203 Emergency Room Visit
+PATIENT_CLASS = {"I": ("IMP", "inpatient encounter", 9201),
+                 "E": ("EMER", "emergency", 9203)}
+LOINC_RE = re.compile(r"\d{1,7}-\d")
 LOCAL_SYSTEM = "http://hospital.example/local-lab-codes"
 FHIR_BASE = "http://hospital.example/fhir"  # gives each bundle entry a fullUrl
 
@@ -24,6 +34,15 @@ UCUM_CODE = {"10^9/L": "10*9/L"}  # HL7 v2 senders write 10^9/L; UCUM writes 10*
 # The sending laboratory (MSH-4 "HOSP" in this feed) as the Observations' performer.
 LAB_ORG = {"resourceType": "Organization", "id": "org-hosp-lab",
            "name": "Hospital laboratory (HL7 sending facility HOSP)"}
+
+
+def patient_class(encounter):
+    return PATIENT_CLASS.get(encounter.get("patient_class", "I"), PATIENT_CLASS["I"])
+
+
+def is_loinc(code, coding_system=""):
+    """A curated code, or one the sender marks LN that has LOINC's NNNNN-N form."""
+    return code in KNOWN_LOINC or (coding_system == "LN" and bool(LOINC_RE.fullmatch(code)))
 
 
 def narrative(r):
@@ -135,13 +154,16 @@ def build_canonical(feed_text):
                                  "location": component(field(seg, "PV1", 3), 0),
                                  "admit_source": component(field(seg, "PV1", 14), 0) or None,
                                  "discharge_disposition": None,
+                                 "patient_class": field(seg, "PV1", 2) or "I",
                                  "repaired": False}
             for dg in seg.get("DG1", []):
                 code = component(dg[3] if len(dg) > 3 else "", 0)
                 disp = component(dg[3] if len(dg) > 3 else "", 1)
+                dx_system = component(dg[3] if len(dg) > 3 else "", 2) or "I10"
                 if code:
                     conditions.append({"mrn": mrn, "visit": visit, "code": code,
                                        "display": disp, "recorded": admit,
+                                       "vocabulary": DIAGNOSIS_SYSTEMS.get(dx_system, ("ICD10CM", ""))[0],
                                        "diagnosis_type": (dg[6] if len(dg) > 6 else "") or None})
         elif mtype == "ADT^A03":
             ensure_patient(mrn, seg, cid)
@@ -227,6 +249,7 @@ def build_canonical(feed_text):
                     return obx[n].strip() if len(obx) > n else ""
                 code = component(f(3), 0)
                 disp = component(f(3), 1)
+                loinc = is_loinc(code, component(f(3), 2))
                 try:
                     value = float(f(5))
                 except ValueError:
@@ -238,7 +261,7 @@ def build_canonical(feed_text):
                     stats["missing_units"] += 1
                     log.append({"level": "warning", "control_id": cid,
                                 "issue": f"OBX-6 unit missing for {code} ({mrn})"})
-                if code not in KNOWN_LOINC:
+                if not loinc:
                     stats["unknown_lab_codes"] += 1
                     log.append({"level": "warning", "control_id": cid,
                                 "issue": f"unknown lab code {code} kept as local coding"})
@@ -246,7 +269,7 @@ def build_canonical(feed_text):
                 status = f(11) or "F"   # OBX-11 result status: F final, C corrected, P preliminary
                 lab = {"mrn": mrn, "visit": visit, "code": code,
                        "display": disp, "value": value, "unit": unit,
-                       "flag": f(8), "when": when, "status": status,
+                       "flag": f(8), "when": when, "status": status, "loinc": loinc,
                        "control_id": cid}
                 if status == "C":
                     # A corrected result replaces the earlier one for the same test
@@ -308,7 +331,7 @@ def to_fhir(patients, encounters, labs, conditions):
             enc = {"resourceType": "Encounter", "id": f"enc-{e['visit']}",
                    "status": "finished" if e["discharge"] else "in-progress",
                    "class": {"system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
-                             "code": "IMP", "display": "inpatient encounter"},
+                             "code": patient_class(e)[0], "display": patient_class(e)[1]},
                    "subject": {"reference": f"Patient/pat-{mrn}"},
                    "period": drop_none({"start": iso(e["admit"]),
                                         "end": iso(e["discharge"])})}
@@ -328,7 +351,7 @@ def to_fhir(patients, encounters, labs, conditions):
             entries.append({"resource": enc})
             counts["Encounter"] += 1
         for j, l in enumerate(lab_by_mrn.get(mrn, []), 1):
-            system = LOINC_SYSTEM if l["code"] in KNOWN_LOINC else LOCAL_SYSTEM
+            system = LOINC_SYSTEM if l.get("loinc", l["code"] in KNOWN_LOINC) else LOCAL_SYSTEM
             obs = {"resourceType": "Observation", "id": f"obs-{mrn}-{j}",
                    "status": {"C": "corrected", "P": "preliminary"}.get(l.get("status"), "final"),
                    "code": {"coding": [drop_none({
@@ -358,7 +381,8 @@ def to_fhir(patients, encounters, labs, conditions):
                         "code": "active"}]},
                     # no coding.display: the sender's DG1-3 text is not the
                     # official ICD-10-CM title, so it goes in code.text
-                    "code": {"coding": [{"system": ICD10_SYSTEM, "code": c["code"]}],
+                    "code": {"coding": [{"system": SNOMED_SYSTEM if c.get("vocabulary") == "SNOMED"
+                                         else ICD10_SYSTEM, "code": c["code"]}],
                              "text": c["display"]},
                     "subject": {"reference": f"Patient/pat-{mrn}"},
                     **drop_none({"recordedDate": iso(c["recorded"])})}
