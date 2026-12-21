@@ -1,5 +1,6 @@
 """HL7 v2 → canonical model → FHIR R4 resources, with an error/repair log."""
 import csv
+import html
 import json
 from pathlib import Path
 
@@ -20,6 +21,33 @@ def _loinc_displays(path=Path(__file__).parent / "mapping" / "concept_map.csv"):
 
 LOINC_DISPLAY = _loinc_displays()
 UCUM_CODE = {"10^9/L": "10*9/L"}  # HL7 v2 senders write 10^9/L; UCUM writes 10*9/L
+# The sending laboratory (MSH-4 "HOSP" in this feed) as the Observations' performer.
+LAB_ORG = {"resourceType": "Organization", "id": "org-hosp-lab",
+           "name": "Hospital laboratory (HL7 sending facility HOSP)"}
+
+
+def narrative(r):
+    """A short generated narrative, so each resource is readable without its codes."""
+    rt = r["resourceType"]
+    if rt == "Patient":
+        name = " ".join(filter(None, [*(r.get("name") or [{}])[0].get("given", []),
+                                      (r.get("name") or [{}])[0].get("family")]))
+        text = (f"Patient {name or r['id']}, {r.get('gender', 'unknown')}, "
+                f"born {r.get('birthDate', 'unknown')}")
+    elif rt == "Encounter":
+        period = r.get("period", {})
+        text = f"Inpatient encounter {period.get('start', '?')} to {period.get('end', 'ongoing')}"
+    elif rt == "Observation":
+        q = r.get("valueQuantity", {})
+        text = f"{r['code'].get('text', '')}: {q.get('value', '')} {q.get('unit', '')}".strip()
+    elif rt == "Condition":
+        text = f"Condition {r['code'].get('text', '')} ({r['code']['coding'][0]['code']})"
+    else:
+        text = r.get("name") or rt
+    return {"status": "generated",
+            "div": f'<div xmlns="http://www.w3.org/1999/xhtml">{html.escape(text)}</div>'}
+
+
 # UB-04 codes in PV1-14 / PV1-36 -> FHIR R4 admit-source / discharge-disposition codes.
 ADMIT_SOURCE_FHIR = {"1": "other", "2": "outp", "4": "hosp-trans"}
 DISCHARGE_FHIR = {"01": "home", "03": "snf", "06": "home"}
@@ -311,6 +339,7 @@ def to_fhir(patients, encounters, labs, conditions):
                                            if system == LOINC_SYSTEM else l["display"]})],
                             "text": l["display"]},
                    "subject": {"reference": f"Patient/pat-{mrn}"},
+                   "performer": [{"reference": f"Organization/{LAB_ORG['id']}"}],
                    **drop_none({"effectiveDateTime": iso(l["when"])}),
                    "valueQuantity": ({"value": l["value"], "unit": l["unit"],
                                       "system": "http://unitsofmeasure.org",
@@ -337,9 +366,12 @@ def to_fhir(patients, encounters, labs, conditions):
                 cond["encounter"] = {"reference": f"Encounter/enc-{c['visit']}"}
             entries.append({"resource": cond})
             counts["Condition"] += 1
+        if any(e["resource"]["resourceType"] == "Observation" for e in entries):
+            entries.append({"resource": dict(LAB_ORG)})
         for e in entries:
             r = e["resource"]
             e["fullUrl"] = f"{FHIR_BASE}/{r['resourceType']}/{r['id']}"
+            r["text"] = narrative(r)
         bundles[mrn] = {"resourceType": "Bundle", "type": "collection",
                         "entry": [{"fullUrl": e["fullUrl"], "resource": e["resource"]}
                                   for e in entries]}
