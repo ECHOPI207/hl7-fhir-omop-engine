@@ -30,7 +30,7 @@ def _loinc_displays(path=Path(__file__).parent / "mapping" / "concept_map.csv"):
 
 
 LOINC_DISPLAY = _loinc_displays()
-UCUM_CODE = {"10^9/L": "10*9/L"}  # HL7 v2 senders write 10^9/L; UCUM writes 10*9/L
+UCUM_CODE = {"10^9/L": "10*9/L", "pH": "[pH]"}  # sender spellings -> UCUM codes
 # The sending laboratory (MSH-4 "HOSP" in this feed) as the Observations' performer.
 LAB_ORG = {"resourceType": "Organization", "id": "org-hosp-lab",
            "name": "Hospital laboratory (HL7 sending facility HOSP)"}
