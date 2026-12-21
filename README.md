@@ -13,11 +13,10 @@ Parses an HL7 v2 feed (ADT/ORU), deduplicates and quarantines malformed messages
 - OMOP tables are typed SQLite STRICT tables from `omop_ddl.sql`, with CDM v5.4 field names and NOT NULL flags.
 - Measurement concept coverage 99.24%; 11 data-quality checks pass.
 - FHIR JSON carries no `null` values; OMOP rows use CDM v5.4 type concept 32817 (EHR).
-- Official HL7 FHIR Validator (CI, FHIR 4.0.1) on the sample bundles: **0 errors, 77 warnings** (missing narratives and performers, and the local lab code system).
+- Official HL7 FHIR Validator (CI, FHIR 4.0.1) on all 203 patients' bundles: **0 errors, 10 warnings**, and all 10 are the feed's deliberate edge cases (7 results with the local code `XYZ-999`, 3 without a unit). Every resource carries a generated narrative, and lab results name the sending laboratory as performer.
 
 ## Scope and limitations
 - The feed is synthetic: patients and messages come from the seeded generator in this repo, with duplicates, out-of-order discharges and malformed messages injected on purpose.
-- The official validator runs on the 5 sample bundles in `fhir_bundles/`, not on all 203 patients.
 - The parser covers the segments this engine uses (MSH, EVN, PID, PV1, MRG, DG1, OBR, OBX, NTE); other segments are kept but not mapped. The synthetic feed itself has no A08, A40 or corrected results yet; those paths are covered by tests.
 - Concept mappings carry a `mapping_basis` and need re-checking in Athena before any production use. Not for clinical use.
 
@@ -27,6 +26,9 @@ Without extra files, codes map through the curated `mapping/concept_map.csv`. Wi
 python run_pipeline.py --vocab /path/to/athena_download   # CONCEPT.csv + CONCEPT_RELATIONSHIP.csv
 ```
 source codes are found as their own concepts (source_concept_id filled) and followed through "Maps to", one row per standard target. `tests/fixtures/mini_athena/` is a small synthetic fixture in Athena's format for the tests, not Athena data.
+
+## Visit and diagnosis details
+The feed carries the admit source (PV1-14) and discharge disposition (PV1-36) as UB-04 codes, the way US senders usually fill those user-defined HL7 tables, and the diagnosis type (DG1-6, HL7 table 0052). They go to FHIR as `Encounter.hospitalization.admitSource` and `dischargeDisposition`, and to OMOP as `admitted_from_concept_id`, `discharged_to_concept_id` and `condition_status_concept_id`, resolved through Athena (UB04 Point of Origin, UB04 Pt dis status and Condition Status vocabularies) with no concept ids hard-coded. Without Athena those columns stay 0 with the source value kept.
 
 ## OMOP on PostgreSQL
 ```bash
