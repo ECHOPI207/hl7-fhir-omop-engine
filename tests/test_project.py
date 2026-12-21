@@ -511,3 +511,31 @@ def test_two_ledgers_on_one_file_store_a_message_once(tmp_path):
         results = [a.ingest(message), b.ingest(message)]
         assert a.counts()["accepted"] + a.counts()["dead_letter_pending"] == 1
     assert results[1] in {("AA", "duplicate"), ("AE", "duplicate")}
+
+
+def test_admit_source_discharge_disposition_and_diagnosis_type_reach_omop():
+    from to_fhir import build_canonical
+    from to_omop import build_omop
+    from vocab import AthenaVocabulary
+    feed = (HERE / "hl7_feed" / "feed.hl7").read_text()
+    p, e, l, c, _log, _stats = build_canonical(feed)
+    tables = build_omop(p, e, l, c, AthenaVocabulary(HERE / "tests" / "fixtures" / "mini_athena"))
+    visits = tables["visit_occurrence"]
+    assert all(v["admitted_from_source_value"] in {"1", "2", "4"} for v in visits)
+    assert all(v["admitted_from_concept_id"] in {2000000020, 2000000021, 2000000022} for v in visits)
+    closed = [v for v in visits if v["discharged_to_source_value"]]
+    assert closed and all(v["discharged_to_concept_id"] in {2000000020, 2000000023, 2000000024}
+                          for v in closed)
+    assert {r["condition_status_concept_id"] for r in tables["condition_occurrence"]} == {2000000030}
+
+
+def test_encounter_carries_admit_source_and_discharge_disposition():
+    from to_fhir import build_canonical, to_fhir
+    feed = (HERE / "hl7_feed" / "feed.hl7").read_text()
+    p, e, l, c, _log, _stats = build_canonical(feed)
+    bundles, _counts, _problems = to_fhir(p, e, l, c)
+    encs = [x["resource"] for b in bundles.values() for x in b["entry"]
+            if x["resource"]["resourceType"] == "Encounter"]
+    assert all("admitSource" in enc["hospitalization"] for enc in encs)
+    finished = [enc for enc in encs if enc["status"] == "finished"]
+    assert finished and all("dischargeDisposition" in enc["hospitalization"] for enc in finished)

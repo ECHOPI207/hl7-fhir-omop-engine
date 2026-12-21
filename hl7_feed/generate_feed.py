@@ -20,6 +20,15 @@ FIRST_F = ["MARY", "ANNA", "SARAH", "EMMA", "LINA", "NOUR", "HANA", "MAY"]
 LAST = ["DOE", "SMITH", "HASSAN", "IBRAHIM", "ALI", "BROWN", "KHAN", "MILLER"]
 WARDS = ["CARD", "MED", "SURG", "ICU", "PEDS", "NEUR"]
 
+# PV1-14 admit source and PV1-36 discharge disposition, written with UB-04 codes
+# as US senders usually do (HL7 tables 0023 and 0112 are user-defined). Chosen
+# from the patient index, not the random stream, so the rest of the feed is
+# unchanged. UB-04 point of origin: 1 non-health-care facility (e.g. home),
+# 2 clinic or physician office, 4 transfer from a hospital. UB-04 patient
+# status: 01 home or self care, 03 skilled nursing facility, 06 home health.
+ADMIT_SOURCES = ["1", "1", "2", "4"]
+DISCHARGE_DISPOSITIONS = ["01", "01", "06", "03"]
+
 CONDITIONS = [("E11", "Type 2 diabetes mellitus", 0.25),
               ("I10", "Essential hypertension", 0.25),
               ("J18", "Pneumonia", 0.15),
@@ -126,7 +135,7 @@ def main():
                seg("EVN", {1: "A01", 2: ts(admit)}),
                pid(mrn, name, dob_s, gen_s),
                seg("PV1", {1: 1, 2: "I", 3: f"{ward}^{rng.randint(100,399)}^{rng.randint(1,4)}",
-                           19: visit, 44: ts(admit)}),
+                           14: ADMIT_SOURCES[i % len(ADMIT_SOURCES)], 19: visit, 44: ts(admit)}),
                seg("DG1", {1: 1, 3: f"{cond_code}^{cond_name}^I10", 6: "A"})]
         messages.append("\r".join(a01))
         if i % 25 == 0:
@@ -168,7 +177,9 @@ def main():
         a03 = [msh("ADT^A03", dis_when),
                seg("EVN", {1: "A03", 2: ts(dis_when)}),
                pid(mrn, name, dob_s, gen_s),
-               seg("PV1", {1: 1, 2: "I", 19: visit, 44: ts(admit), 45: ts(dis_when)})]
+               seg("PV1", {1: 1, 2: "I", 19: visit,
+                           36: DISCHARGE_DISPOSITIONS[i % len(DISCHARGE_DISPOSITIONS)],
+                           44: ts(admit), 45: ts(dis_when)})]
         messages.append("\r".join(a03))
 
     # Duplicates: resend 8 earlier A01 messages verbatim (same control ID)

@@ -44,6 +44,15 @@ def _mapper(concept_map):
     return CsvConceptMap(concept_map)
 
 
+# HL7 table 0052 (DG1-6 diagnosis type) -> names of OMOP Condition Status
+# concepts, looked up in the Athena vocabulary (no ids hard-coded).
+CONDITION_STATUS_NAMES = {
+    "A": ["Admitting diagnosis", "Admission diagnosis"],
+    "W": ["Working diagnosis", "Preliminary diagnosis"],
+    "F": ["Final diagnosis", "Discharge diagnosis"],
+}
+
+
 def _ucum(unit):
     """HL7 v2 unit as sent -> UCUM code for the vocabulary lookup (10^9/L -> 10*9/L)."""
     return UCUM_CODE.get(unit, unit)
@@ -109,8 +118,12 @@ def build_omop(patients, encounters, labs, conditions, concept_map):
             "visit_type_concept_id": EHR_TYPE_CONCEPT_ID,
             "provider_id": None, "care_site_id": None,
             "visit_source_value": v, "visit_source_concept_id": 0,
-            "admitted_from_concept_id": 0, "admitted_from_source_value": None,
-            "discharged_to_concept_id": 0, "discharged_to_source_value": None,
+            "admitted_from_concept_id": (vocab.standard("UB04_ORIGIN", e["admit_source"])[0]
+                                         if e.get("admit_source") else 0),
+            "admitted_from_source_value": e.get("admit_source"),
+            "discharged_to_concept_id": (vocab.standard("UB04_DISCHARGE", e["discharge_disposition"])[0]
+                                         if e.get("discharge_disposition") else 0),
+            "discharged_to_source_value": e.get("discharge_disposition"),
             "preceding_visit_occurrence_id": None})
 
     measurement = []
@@ -149,13 +162,15 @@ def build_omop(patients, encounters, labs, conditions, concept_map):
                 "condition_start_datetime": _dt(c["recorded"]),
                 "condition_end_date": None, "condition_end_datetime": None,
                 "condition_type_concept_id": EHR_TYPE_CONCEPT_ID,
-                "condition_status_concept_id": 0,
+                "condition_status_concept_id": (
+                    vocab.named("CONDITION_STATUS", CONDITION_STATUS_NAMES.get(c.get("diagnosis_type"), []))
+                    if c.get("diagnosis_type") else 0),
                 "stop_reason": None, "provider_id": None,
                 "visit_occurrence_id": visit_ids.get(c["visit"]) if c["visit"] else None,
                 "visit_detail_id": None,
                 "condition_source_value": c["code"],
                 "condition_source_concept_id": vocab.source("ICD10CM", c["code"]),
-                "condition_status_source_value": "A"})
+                "condition_status_source_value": c.get("diagnosis_type")})
 
     for mrn, pid in person_ids.items():
         dates = [d for d in events_by_person.get(mrn, []) if d]

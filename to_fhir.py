@@ -20,6 +20,9 @@ def _loinc_displays(path=Path(__file__).parent / "mapping" / "concept_map.csv"):
 
 LOINC_DISPLAY = _loinc_displays()
 UCUM_CODE = {"10^9/L": "10*9/L"}  # HL7 v2 senders write 10^9/L; UCUM writes 10*9/L
+# UB-04 codes in PV1-14 / PV1-36 -> FHIR R4 admit-source / discharge-disposition codes.
+ADMIT_SOURCE_FHIR = {"1": "other", "2": "outp", "4": "hosp-trans"}
+DISCHARGE_FHIR = {"01": "home", "03": "snf", "06": "home"}
 KNOWN_LOINC = {"4548-4", "2345-7", "2160-0", "2951-2", "2823-3", "718-7",
                "6690-2", "2093-3"}
 
@@ -102,13 +105,16 @@ def build_canonical(feed_text):
             encounters[visit] = {"visit": visit, "mrn": mrn, "admit": admit,
                                  "discharge": None,
                                  "location": component(field(seg, "PV1", 3), 0),
+                                 "admit_source": component(field(seg, "PV1", 14), 0) or None,
+                                 "discharge_disposition": None,
                                  "repaired": False}
             for dg in seg.get("DG1", []):
                 code = component(dg[3] if len(dg) > 3 else "", 0)
                 disp = component(dg[3] if len(dg) > 3 else "", 1)
                 if code:
                     conditions.append({"mrn": mrn, "visit": visit, "code": code,
-                                       "display": disp, "recorded": admit})
+                                       "display": disp, "recorded": admit,
+                                       "diagnosis_type": (dg[6] if len(dg) > 6 else "") or None})
         elif mtype == "ADT^A03":
             ensure_patient(mrn, seg, cid)
             visit = field(seg, "PV1", 19)
@@ -117,7 +123,9 @@ def build_canonical(feed_text):
             if enc is None:
                 enc = {"visit": visit, "mrn": mrn,
                        "admit": parse_ts(field(seg, "PV1", 44)),
-                       "discharge": None, "location": "", "repaired": False}
+                       "discharge": None, "location": "", "repaired": False,
+                       "admit_source": component(field(seg, "PV1", 14), 0) or None,
+                       "discharge_disposition": None}
                 encounters[visit] = enc
                 log.append({"level": "warning", "control_id": cid,
                             "issue": f"A03 without prior A01 for visit {visit}; encounter created from PV1"})
@@ -130,6 +138,7 @@ def build_canonical(feed_text):
                                      "visit end repaired to admit time"})
                 dis = enc["admit"]
             enc["discharge"] = dis
+            enc["discharge_disposition"] = component(field(seg, "PV1", 36), 0) or None
         elif mtype == "ADT^A08":
             # Update patient information: newest demographics win
             adt_patients.add(mrn)
@@ -275,6 +284,19 @@ def to_fhir(patients, encounters, labs, conditions):
                    "subject": {"reference": f"Patient/pat-{mrn}"},
                    "period": drop_none({"start": iso(e["admit"]),
                                         "end": iso(e["discharge"])})}
+            hosp = {}
+            if e.get("admit_source") in ADMIT_SOURCE_FHIR:
+                hosp["admitSource"] = {
+                    "coding": [{"system": "http://terminology.hl7.org/CodeSystem/admit-source",
+                                "code": ADMIT_SOURCE_FHIR[e["admit_source"]]}],
+                    "text": f"UB-04 point of origin {e['admit_source']}"}
+            if e.get("discharge_disposition") in DISCHARGE_FHIR:
+                hosp["dischargeDisposition"] = {
+                    "coding": [{"system": "http://terminology.hl7.org/CodeSystem/discharge-disposition",
+                                "code": DISCHARGE_FHIR[e["discharge_disposition"]]}],
+                    "text": f"UB-04 patient status {e['discharge_disposition']}"}
+            if hosp:
+                enc["hospitalization"] = hosp
             entries.append({"resource": enc})
             counts["Encounter"] += 1
         for j, l in enumerate(lab_by_mrn.get(mrn, []), 1):
@@ -339,6 +361,7 @@ def to_fhir(patients, encounters, labs, conditions):
 
 
 def write_samples(bundles, out_dir, n=5):
+    """Write the first n bundles (all of them when n is None)."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for mrn in sorted(bundles)[:n]:

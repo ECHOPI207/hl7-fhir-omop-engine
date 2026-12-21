@@ -29,6 +29,9 @@ class CsvConceptMap:
     def source(self, vocabulary, code):
         return 0
 
+    def named(self, vocabulary, names):
+        return 0
+
 
 def _read(path):
     csv.field_size_limit(sys.maxsize)
@@ -40,19 +43,23 @@ class AthenaVocabulary:
     """Athena CONCEPT + CONCEPT_RELATIONSHIP, followed through 'Maps to'."""
 
     # The engine's vocabulary labels -> Athena vocabulary_id
-    VOCABULARY_IDS = {"LOINC": "LOINC", "ICD10CM": "ICD10CM", "UCUM": "UCUM"}
+    VOCABULARY_IDS = {"LOINC": "LOINC", "ICD10CM": "ICD10CM", "UCUM": "UCUM",
+                      "UB04_ORIGIN": "UB04 Point of Origin",
+                      "UB04_DISCHARGE": "UB04 Pt dis status",
+                      "CONDITION_STATUS": "Condition Status"}
 
     def __init__(self, folder, today=None):
         folder = Path(folder)
         self.name = f"OHDSI Athena vocabulary ({folder.name})"
         today = (today or date.today()).strftime("%Y%m%d")
         wanted = set(self.VOCABULARY_IDS.values())
-        self.by_code, self.standard_ids = {}, set()
+        self.by_code, self.standard_ids, self.by_name = {}, set(), {}
         for r in _read(folder / "CONCEPT.csv"):
             if r["vocabulary_id"] not in wanted or r.get("invalid_reason"):
                 continue
             cid = int(r["concept_id"])
             self.by_code[(r["vocabulary_id"], r["concept_code"])] = cid
+            self.by_name[(r["vocabulary_id"], r["concept_name"].lower())] = cid
             if r.get("standard_concept") == "S":
                 self.standard_ids.add(cid)
         sources = set(self.by_code.values())
@@ -68,6 +75,15 @@ class AthenaVocabulary:
 
     def source(self, vocabulary, code):
         return self.by_code.get((self.VOCABULARY_IDS[vocabulary], code), 0)
+
+    def named(self, vocabulary, names):
+        """First standard concept of the vocabulary whose name is one of names."""
+        vid = self.VOCABULARY_IDS[vocabulary]
+        for name in names:
+            cid = self.by_name.get((vid, name.lower()))
+            if cid and cid in self.standard_ids:
+                return cid
+        return 0
 
     def standard(self, vocabulary, code):
         cid = self.source(vocabulary, code)

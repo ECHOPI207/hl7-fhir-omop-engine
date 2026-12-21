@@ -12,3 +12,15 @@ concept_id	concept_name	domain_id	vocabulary_id	concept_class_id	standard_concep
 8532	FEMALE	Gender	Gender	Gender	S	F	19700101	20991231	
 9201	Inpatient Visit	Visit	Visit	Visit	S	IP	19700101	20991231	
 32817	EHR	Type Concept	Type Concept	Type Concept	S	FIXTURE-32817	19700101	20991231	
+2000000020	Home (FIXTURE point of origin target)	Visit	Visit	Visit	S	FIX-HOME	19700101	20991231	
+2000000021	Outpatient clinic (FIXTURE)	Visit	Visit	Visit	S	FIX-OUTP	19700101	20991231	
+2000000022	Hospital transfer (FIXTURE)	Visit	Visit	Visit	S	FIX-HOSP	19700101	20991231	
+2000000023	Skilled nursing facility (FIXTURE)	Visit	Visit	Visit	S	FIX-SNF	19700101	20991231	
+2000000024	Home health (FIXTURE)	Visit	Visit	Visit	S	FIX-HH	19700101	20991231	
+2000000025	Non-health care facility point of origin (FIXTURE)	Visit	UB04 Point of Origin	UB04 Point of Origin		1	19700101	20991231	
+2000000026	Clinic or physician office (FIXTURE)	Visit	UB04 Point of Origin	UB04 Point of Origin		2	19700101	20991231	
+2000000027	Transfer from a hospital (FIXTURE)	Visit	UB04 Point of Origin	UB04 Point of Origin		4	19700101	20991231	
+2000000028	Discharged to home or self care (FIXTURE)	Visit	UB04 Pt dis status	UB04 Pt dis status		01	19700101	20991231	
+2000000029	Discharged to skilled nursing facility (FIXTURE)	Visit	UB04 Pt dis status	UB04 Pt dis status		03	19700101	20991231	
+2000000031	Discharged to home health (FIXTURE)	Visit	UB04 Pt dis status	UB04 Pt dis status		06	19700101	20991231	
+2000000030	Admitting diagnosis	Condition Status	Condition Status	Condition Status	S	FIX-ADM	19700101	20991231	

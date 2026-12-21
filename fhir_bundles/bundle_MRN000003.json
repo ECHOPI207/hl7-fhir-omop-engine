@@ -41,6 +41,17 @@
     },
     "period": {
      "start": "2025-06-15T09:00:00Z"
+    },
+    "hospitalization": {
+     "admitSource": {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/admit-source",
+        "code": "hosp-trans"
+       }
+      ],
+      "text": "UB-04 point of origin 4"
+     }
     }
    }
   },

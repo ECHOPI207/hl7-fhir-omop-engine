@@ -6,3 +6,6 @@ Type Concept	Type Concept (FIXTURE)	fixture		0
 ICD10CM	ICD10CM (FIXTURE)	fixture		0
 LOINC	LOINC (FIXTURE)	fixture		0
 SNOMED	SNOMED (FIXTURE)	fixture		0
+UB04 Point of Origin	UB04 Point of Origin (FIXTURE)	fixture		0
+UB04 Pt dis status	UB04 Pt dis status (FIXTURE)	fixture		0
+Condition Status	Condition Status (FIXTURE)	fixture		0

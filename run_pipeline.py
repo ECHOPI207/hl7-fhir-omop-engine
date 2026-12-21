@@ -14,6 +14,8 @@ HERE = Path(__file__).parent
 def main(argv=None):
     ap = argparse.ArgumentParser(description="HL7 v2 -> FHIR R4 -> OMOP CDM v5.4")
     ap.add_argument("--vocab", help="folder with Athena CONCEPT.csv and CONCEPT_RELATIONSHIP.csv")
+    ap.add_argument("--all-bundles", metavar="DIR",
+                    help="also write every patient's FHIR bundle to DIR (for the official validator)")
     ap.add_argument("--deidentify", action="store_true",
                     help="pseudonymise ids, shift dates per person, cap ages; key in OMOP_DEID_KEY")
     args = ap.parse_args(argv)
@@ -22,6 +24,8 @@ def main(argv=None):
     patients, encounters, labs, conditions, log, stats = build_canonical(feed)
     bundles, fhir_counts, problems = to_fhir(patients, encounters, labs, conditions)
     write_samples(bundles, HERE / "fhir_bundles", n=5)
+    if args.all_bundles:
+        write_samples(bundles, args.all_bundles, n=None)
     concept_map = load_concept_map()
     if args.vocab:
         from vocab import AthenaVocabulary
