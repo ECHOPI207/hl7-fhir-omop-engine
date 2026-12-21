@@ -22,7 +22,11 @@
       ]
      }
     ],
-    "birthDate": "1966-04-05"
+    "birthDate": "1966-04-05",
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Patient JOHN ALI, male, born 1966-04-05</div>"
+    }
    }
   },
   {
@@ -41,6 +45,21 @@
     },
     "period": {
      "start": "2025-05-20T09:00:00Z"
+    },
+    "hospitalization": {
+     "admitSource": {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/admit-source",
+        "code": "other"
+       }
+      ],
+      "text": "UB-04 point of origin 1"
+     }
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Inpatient encounter 2025-05-20T09:00:00Z to ongoing</div>"
     }
    }
   },
@@ -63,6 +82,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000001"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-20T11:00:00Z",
     "valueQuantity": {
      "value": 5.5,
@@ -72,6 +96,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000001"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Leukocytes: 5.5 10^9/L</div>"
     }
    }
   },
@@ -94,6 +122,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000001"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-20T11:00:00Z",
     "valueQuantity": {
      "value": 13.6,
@@ -103,6 +136,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000001"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Hemoglobin: 13.6 g/dL</div>"
     }
    }
   },
@@ -125,6 +162,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000001"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-20T11:00:00Z",
     "valueQuantity": {
      "value": 5.2,
@@ -134,6 +176,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000001"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Potassium: 5.2 mmol/L</div>"
     }
    }
   },
@@ -156,6 +202,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000001"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-21T11:00:00Z",
     "valueQuantity": {
      "value": 0.6,
@@ -165,6 +216,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000001"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Creatinine: 0.6 mg/dL</div>"
     }
    }
   },
@@ -187,6 +242,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000001"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-21T11:00:00Z",
     "valueQuantity": {
      "value": 254.0,
@@ -196,6 +256,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000001"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Cholesterol total: 254.0 mg/dL</div>"
     }
    }
   },
@@ -218,6 +282,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000001"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-21T11:00:00Z",
     "valueQuantity": {
      "value": 143.0,
@@ -227,6 +296,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000001"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Sodium: 143.0 mmol/L</div>"
     }
    }
   },
@@ -258,6 +331,22 @@
     "recordedDate": "2025-05-20T09:00:00Z",
     "encounter": {
      "reference": "Encounter/enc-V000001"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Condition Heart failure (I50)</div>"
+    }
+   }
+  },
+  {
+   "fullUrl": "http://hospital.example/fhir/Organization/org-hosp-lab",
+   "resource": {
+    "resourceType": "Organization",
+    "id": "org-hosp-lab",
+    "name": "Hospital laboratory (HL7 sending facility HOSP)",
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Hospital laboratory (HL7 sending facility HOSP)</div>"
     }
    }
   }

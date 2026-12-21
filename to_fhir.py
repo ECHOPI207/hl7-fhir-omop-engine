@@ -1,12 +1,23 @@
 """HL7 v2 → canonical model → FHIR R4 resources, with an error/repair log."""
 import csv
+import html
 import json
+import re
 from pathlib import Path
 
 from hl7_parser import component, control_id, field, message_type, parse_message, parse_ts, split_feed
 
 LOINC_SYSTEM = "http://loinc.org"
 ICD10_SYSTEM = "http://hl7.org/fhir/sid/icd-10-cm"
+SNOMED_SYSTEM = "http://snomed.info/sct"
+# DG1-3.3 coding system (HL7 table 0396) -> (vocabulary label, FHIR system)
+DIAGNOSIS_SYSTEMS = {"I10": ("ICD10CM", ICD10_SYSTEM), "I10C": ("ICD10CM", ICD10_SYSTEM),
+                     "SCT": ("SNOMED", SNOMED_SYSTEM)}
+# PV1-2 patient class -> (FHIR v3 ActCode, display, OMOP visit concept)
+# 9201 Inpatient Visit, 9203 Emergency Room Visit
+PATIENT_CLASS = {"I": ("IMP", "inpatient encounter", 9201),
+                 "E": ("EMER", "emergency", 9203)}
+LOINC_RE = re.compile(r"\d{1,7}-\d")
 LOCAL_SYSTEM = "http://hospital.example/local-lab-codes"
 FHIR_BASE = "http://hospital.example/fhir"  # gives each bundle entry a fullUrl
 
@@ -19,7 +30,46 @@ def _loinc_displays(path=Path(__file__).parent / "mapping" / "concept_map.csv"):
 
 
 LOINC_DISPLAY = _loinc_displays()
-UCUM_CODE = {"10^9/L": "10*9/L"}  # HL7 v2 senders write 10^9/L; UCUM writes 10*9/L
+UCUM_CODE = {"10^9/L": "10*9/L", "pH": "[pH]"}  # sender spellings -> UCUM codes
+# The sending laboratory (MSH-4 "HOSP" in this feed) as the Observations' performer.
+LAB_ORG = {"resourceType": "Organization", "id": "org-hosp-lab",
+           "name": "Hospital laboratory (HL7 sending facility HOSP)"}
+
+
+def patient_class(encounter):
+    return PATIENT_CLASS.get(encounter.get("patient_class", "I"), PATIENT_CLASS["I"])
+
+
+def is_loinc(code, coding_system=""):
+    """A curated code, or one the sender marks LN that has LOINC's NNNNN-N form."""
+    return code in KNOWN_LOINC or (coding_system == "LN" and bool(LOINC_RE.fullmatch(code)))
+
+
+def narrative(r):
+    """A short generated narrative, so each resource is readable without its codes."""
+    rt = r["resourceType"]
+    if rt == "Patient":
+        name = " ".join(filter(None, [*(r.get("name") or [{}])[0].get("given", []),
+                                      (r.get("name") or [{}])[0].get("family")]))
+        text = (f"Patient {name or r['id']}, {r.get('gender', 'unknown')}, "
+                f"born {r.get('birthDate', 'unknown')}")
+    elif rt == "Encounter":
+        period = r.get("period", {})
+        text = f"Inpatient encounter {period.get('start', '?')} to {period.get('end', 'ongoing')}"
+    elif rt == "Observation":
+        q = r.get("valueQuantity", {})
+        text = f"{r['code'].get('text', '')}: {q.get('value', '')} {q.get('unit', '')}".strip()
+    elif rt == "Condition":
+        text = f"Condition {r['code'].get('text', '')} ({r['code']['coding'][0]['code']})"
+    else:
+        text = r.get("name") or rt
+    return {"status": "generated",
+            "div": f'<div xmlns="http://www.w3.org/1999/xhtml">{html.escape(text)}</div>'}
+
+
+# UB-04 codes in PV1-14 / PV1-36 -> FHIR R4 admit-source / discharge-disposition codes.
+ADMIT_SOURCE_FHIR = {"1": "other", "2": "outp", "4": "hosp-trans"}
+DISCHARGE_FHIR = {"01": "home", "03": "snf", "06": "home"}
 KNOWN_LOINC = {"4548-4", "2345-7", "2160-0", "2951-2", "2823-3", "718-7",
                "6690-2", "2093-3"}
 
@@ -102,13 +152,19 @@ def build_canonical(feed_text):
             encounters[visit] = {"visit": visit, "mrn": mrn, "admit": admit,
                                  "discharge": None,
                                  "location": component(field(seg, "PV1", 3), 0),
+                                 "admit_source": component(field(seg, "PV1", 14), 0) or None,
+                                 "discharge_disposition": None,
+                                 "patient_class": field(seg, "PV1", 2) or "I",
                                  "repaired": False}
             for dg in seg.get("DG1", []):
                 code = component(dg[3] if len(dg) > 3 else "", 0)
                 disp = component(dg[3] if len(dg) > 3 else "", 1)
+                dx_system = component(dg[3] if len(dg) > 3 else "", 2) or "I10"
                 if code:
                     conditions.append({"mrn": mrn, "visit": visit, "code": code,
-                                       "display": disp, "recorded": admit})
+                                       "display": disp, "recorded": admit,
+                                       "vocabulary": DIAGNOSIS_SYSTEMS.get(dx_system, ("ICD10CM", ""))[0],
+                                       "diagnosis_type": (dg[6] if len(dg) > 6 else "") or None})
         elif mtype == "ADT^A03":
             ensure_patient(mrn, seg, cid)
             visit = field(seg, "PV1", 19)
@@ -117,7 +173,9 @@ def build_canonical(feed_text):
             if enc is None:
                 enc = {"visit": visit, "mrn": mrn,
                        "admit": parse_ts(field(seg, "PV1", 44)),
-                       "discharge": None, "location": "", "repaired": False}
+                       "discharge": None, "location": "", "repaired": False,
+                       "admit_source": component(field(seg, "PV1", 14), 0) or None,
+                       "discharge_disposition": None}
                 encounters[visit] = enc
                 log.append({"level": "warning", "control_id": cid,
                             "issue": f"A03 without prior A01 for visit {visit}; encounter created from PV1"})
@@ -130,6 +188,7 @@ def build_canonical(feed_text):
                                      "visit end repaired to admit time"})
                 dis = enc["admit"]
             enc["discharge"] = dis
+            enc["discharge_disposition"] = component(field(seg, "PV1", 36), 0) or None
         elif mtype == "ADT^A08":
             # Update patient information: newest demographics win
             adt_patients.add(mrn)
@@ -190,6 +249,7 @@ def build_canonical(feed_text):
                     return obx[n].strip() if len(obx) > n else ""
                 code = component(f(3), 0)
                 disp = component(f(3), 1)
+                loinc = is_loinc(code, component(f(3), 2))
                 try:
                     value = float(f(5))
                 except ValueError:
@@ -201,7 +261,7 @@ def build_canonical(feed_text):
                     stats["missing_units"] += 1
                     log.append({"level": "warning", "control_id": cid,
                                 "issue": f"OBX-6 unit missing for {code} ({mrn})"})
-                if code not in KNOWN_LOINC:
+                if not loinc:
                     stats["unknown_lab_codes"] += 1
                     log.append({"level": "warning", "control_id": cid,
                                 "issue": f"unknown lab code {code} kept as local coding"})
@@ -209,7 +269,7 @@ def build_canonical(feed_text):
                 status = f(11) or "F"   # OBX-11 result status: F final, C corrected, P preliminary
                 lab = {"mrn": mrn, "visit": visit, "code": code,
                        "display": disp, "value": value, "unit": unit,
-                       "flag": f(8), "when": when, "status": status,
+                       "flag": f(8), "when": when, "status": status, "loinc": loinc,
                        "control_id": cid}
                 if status == "C":
                     # A corrected result replaces the earlier one for the same test
@@ -271,14 +331,27 @@ def to_fhir(patients, encounters, labs, conditions):
             enc = {"resourceType": "Encounter", "id": f"enc-{e['visit']}",
                    "status": "finished" if e["discharge"] else "in-progress",
                    "class": {"system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
-                             "code": "IMP", "display": "inpatient encounter"},
+                             "code": patient_class(e)[0], "display": patient_class(e)[1]},
                    "subject": {"reference": f"Patient/pat-{mrn}"},
                    "period": drop_none({"start": iso(e["admit"]),
                                         "end": iso(e["discharge"])})}
+            hosp = {}
+            if e.get("admit_source") in ADMIT_SOURCE_FHIR:
+                hosp["admitSource"] = {
+                    "coding": [{"system": "http://terminology.hl7.org/CodeSystem/admit-source",
+                                "code": ADMIT_SOURCE_FHIR[e["admit_source"]]}],
+                    "text": f"UB-04 point of origin {e['admit_source']}"}
+            if e.get("discharge_disposition") in DISCHARGE_FHIR:
+                hosp["dischargeDisposition"] = {
+                    "coding": [{"system": "http://terminology.hl7.org/CodeSystem/discharge-disposition",
+                                "code": DISCHARGE_FHIR[e["discharge_disposition"]]}],
+                    "text": f"UB-04 patient status {e['discharge_disposition']}"}
+            if hosp:
+                enc["hospitalization"] = hosp
             entries.append({"resource": enc})
             counts["Encounter"] += 1
         for j, l in enumerate(lab_by_mrn.get(mrn, []), 1):
-            system = LOINC_SYSTEM if l["code"] in KNOWN_LOINC else LOCAL_SYSTEM
+            system = LOINC_SYSTEM if l.get("loinc", l["code"] in KNOWN_LOINC) else LOCAL_SYSTEM
             obs = {"resourceType": "Observation", "id": f"obs-{mrn}-{j}",
                    "status": {"C": "corrected", "P": "preliminary"}.get(l.get("status"), "final"),
                    "code": {"coding": [drop_none({
@@ -289,6 +362,7 @@ def to_fhir(patients, encounters, labs, conditions):
                                            if system == LOINC_SYSTEM else l["display"]})],
                             "text": l["display"]},
                    "subject": {"reference": f"Patient/pat-{mrn}"},
+                   "performer": [{"reference": f"Organization/{LAB_ORG['id']}"}],
                    **drop_none({"effectiveDateTime": iso(l["when"])}),
                    "valueQuantity": ({"value": l["value"], "unit": l["unit"],
                                       "system": "http://unitsofmeasure.org",
@@ -307,7 +381,8 @@ def to_fhir(patients, encounters, labs, conditions):
                         "code": "active"}]},
                     # no coding.display: the sender's DG1-3 text is not the
                     # official ICD-10-CM title, so it goes in code.text
-                    "code": {"coding": [{"system": ICD10_SYSTEM, "code": c["code"]}],
+                    "code": {"coding": [{"system": SNOMED_SYSTEM if c.get("vocabulary") == "SNOMED"
+                                         else ICD10_SYSTEM, "code": c["code"]}],
                              "text": c["display"]},
                     "subject": {"reference": f"Patient/pat-{mrn}"},
                     **drop_none({"recordedDate": iso(c["recorded"])})}
@@ -315,9 +390,12 @@ def to_fhir(patients, encounters, labs, conditions):
                 cond["encounter"] = {"reference": f"Encounter/enc-{c['visit']}"}
             entries.append({"resource": cond})
             counts["Condition"] += 1
+        if any(e["resource"]["resourceType"] == "Observation" for e in entries):
+            entries.append({"resource": dict(LAB_ORG)})
         for e in entries:
             r = e["resource"]
             e["fullUrl"] = f"{FHIR_BASE}/{r['resourceType']}/{r['id']}"
+            r["text"] = narrative(r)
         bundles[mrn] = {"resourceType": "Bundle", "type": "collection",
                         "entry": [{"fullUrl": e["fullUrl"], "resource": e["resource"]}
                                   for e in entries]}
@@ -339,6 +417,7 @@ def to_fhir(patients, encounters, labs, conditions):
 
 
 def write_samples(bundles, out_dir, n=5):
+    """Write the first n bundles (all of them when n is None)."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for mrn in sorted(bundles)[:n]:

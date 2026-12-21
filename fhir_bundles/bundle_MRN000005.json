@@ -22,7 +22,11 @@
       ]
      }
     ],
-    "birthDate": "1984-07-20"
+    "birthDate": "1984-07-20",
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Patient KARIM SMITH, male, born 1984-07-20</div>"
+    }
    }
   },
   {
@@ -42,6 +46,30 @@
     "period": {
      "start": "2025-05-16T12:00:00Z",
      "end": "2025-05-25T12:00:00Z"
+    },
+    "hospitalization": {
+     "admitSource": {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/admit-source",
+        "code": "other"
+       }
+      ],
+      "text": "UB-04 point of origin 1"
+     },
+     "dischargeDisposition": {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/discharge-disposition",
+        "code": "home"
+       }
+      ],
+      "text": "UB-04 patient status 01"
+     }
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Inpatient encounter 2025-05-16T12:00:00Z to 2025-05-25T12:00:00Z</div>"
     }
    }
   },
@@ -64,6 +92,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000005"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-17T14:00:00Z",
     "valueQuantity": {
      "value": 0.78,
@@ -73,6 +106,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000005"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Local assay X: 0.78 mg/dL</div>"
     }
    }
   },
@@ -95,6 +132,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000005"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-16T14:00:00Z",
     "valueQuantity": {
      "value": 12.7,
@@ -104,6 +146,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000005"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Local assay X: 12.7 g/dL</div>"
     }
    }
   },
@@ -126,6 +172,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000005"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-16T14:00:00Z",
     "valueQuantity": {
      "value": 10.7,
@@ -135,6 +186,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000005"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Leukocytes: 10.7 10^9/L</div>"
     }
    }
   },
@@ -157,6 +212,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000005"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-16T14:00:00Z",
     "valueQuantity": {
      "value": 146.0,
@@ -166,6 +226,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000005"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Sodium: 146.0 mmol/L</div>"
     }
    }
   },
@@ -197,6 +261,22 @@
     "recordedDate": "2025-05-16T12:00:00Z",
     "encounter": {
      "reference": "Encounter/enc-V000005"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Condition Acute appendicitis (K35)</div>"
+    }
+   }
+  },
+  {
+   "fullUrl": "http://hospital.example/fhir/Organization/org-hosp-lab",
+   "resource": {
+    "resourceType": "Organization",
+    "id": "org-hosp-lab",
+    "name": "Hospital laboratory (HL7 sending facility HOSP)",
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Hospital laboratory (HL7 sending facility HOSP)</div>"
     }
    }
   }

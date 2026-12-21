@@ -22,7 +22,11 @@
       ]
      }
     ],
-    "birthDate": "1980-04-22"
+    "birthDate": "1980-04-22",
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Patient SARAH BROWN, female, born 1980-04-22</div>"
+    }
    }
   },
   {
@@ -41,6 +45,21 @@
     },
     "period": {
      "start": "2025-06-15T09:00:00Z"
+    },
+    "hospitalization": {
+     "admitSource": {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/admit-source",
+        "code": "hosp-trans"
+       }
+      ],
+      "text": "UB-04 point of origin 4"
+     }
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Inpatient encounter 2025-06-15T09:00:00Z to ongoing</div>"
     }
    }
   },
@@ -63,6 +82,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000003"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-06-16T11:00:00Z",
     "valueQuantity": {
      "value": 3.5,
@@ -72,6 +96,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000003"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Potassium: 3.5 mmol/L</div>"
     }
    }
   },
@@ -94,6 +122,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000003"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-06-16T11:00:00Z",
     "valueQuantity": {
      "value": 191.0,
@@ -103,6 +136,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000003"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Cholesterol total: 191.0 mg/dL</div>"
     }
    }
   },
@@ -125,6 +162,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000003"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-06-15T11:00:00Z",
     "valueQuantity": {
      "value": 145.0,
@@ -134,6 +176,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000003"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Sodium: 145.0 mmol/L</div>"
     }
    }
   },
@@ -156,6 +202,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000003"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-06-15T11:00:00Z",
     "valueQuantity": {
      "value": 1.14,
@@ -165,6 +216,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000003"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Creatinine: 1.14 mg/dL</div>"
     }
    }
   },
@@ -187,6 +242,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000003"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-06-15T11:00:00Z",
     "valueQuantity": {
      "value": 5.6,
@@ -196,6 +256,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000003"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Leukocytes: 5.6 10^9/L</div>"
     }
    }
   },
@@ -227,6 +291,22 @@
     "recordedDate": "2025-06-15T09:00:00Z",
     "encounter": {
      "reference": "Encounter/enc-V000003"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Condition Essential hypertension (I10)</div>"
+    }
+   }
+  },
+  {
+   "fullUrl": "http://hospital.example/fhir/Organization/org-hosp-lab",
+   "resource": {
+    "resourceType": "Organization",
+    "id": "org-hosp-lab",
+    "name": "Hospital laboratory (HL7 sending facility HOSP)",
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Hospital laboratory (HL7 sending facility HOSP)</div>"
     }
    }
   }

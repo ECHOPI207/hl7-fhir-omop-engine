@@ -11,3 +11,6 @@ accepted.hl7
 .coverage
 .mypy_cache/
 .ruff_cache/
+all_bundles/
+results/synthea/fhir_bundles/
+results/synthea/omop/

@@ -39,4 +39,5 @@ addopts = "--cov=hl7_parser --cov=to_fhir --cov=to_omop --cov=ingest --cov=mllp 
 python_version = "3.12"
 ignore_missing_imports = true
 files = ["hl7_parser.py", "to_fhir.py", "to_omop.py", "dq_checks.py", "run_pipeline.py", "mllp.py",
-         "mllp_sender.py", "ingest.py", "vocab.py", "build_report.py", "omop_postgres.py", "deid.py", "hl7_feed/generate_feed.py"]
+         "mllp_sender.py", "ingest.py", "vocab.py", "build_report.py", "omop_postgres.py", "deid.py", "hl7_feed/generate_feed.py",
+         "hl7_feed/synthea_to_hl7.py"]

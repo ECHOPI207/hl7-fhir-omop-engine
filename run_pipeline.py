@@ -14,14 +14,24 @@ HERE = Path(__file__).parent
 def main(argv=None):
     ap = argparse.ArgumentParser(description="HL7 v2 -> FHIR R4 -> OMOP CDM v5.4")
     ap.add_argument("--vocab", help="folder with Athena CONCEPT.csv and CONCEPT_RELATIONSHIP.csv")
+    ap.add_argument("--all-bundles", metavar="DIR",
+                    help="also write every patient's FHIR bundle to DIR (for the official validator)")
+    ap.add_argument("--feed", default=str(HERE / "hl7_feed" / "feed.hl7"),
+                    help="HL7 v2 feed; its feed_manifest.json is read from the same folder")
+    ap.add_argument("--out-dir", default=str(HERE),
+                    help="where fhir_bundles/, omop/, error_log.csv and summary.json go")
     ap.add_argument("--deidentify", action="store_true",
                     help="pseudonymise ids, shift dates per person, cap ages; key in OMOP_DEID_KEY")
     args = ap.parse_args(argv)
-    feed = (HERE / "hl7_feed" / "feed.hl7").read_text()
-    manifest = json.loads((HERE / "hl7_feed" / "feed_manifest.json").read_text())
+    feed_path, out = Path(args.feed), Path(args.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    feed = feed_path.read_text()
+    manifest = json.loads((feed_path.parent / "feed_manifest.json").read_text())
     patients, encounters, labs, conditions, log, stats = build_canonical(feed)
     bundles, fhir_counts, problems = to_fhir(patients, encounters, labs, conditions)
-    write_samples(bundles, HERE / "fhir_bundles", n=5)
+    write_samples(bundles, out / "fhir_bundles", n=5)
+    if args.all_bundles:
+        write_samples(bundles, args.all_bundles, n=None)
     concept_map = load_concept_map()
     if args.vocab:
         from vocab import AthenaVocabulary
@@ -33,10 +43,10 @@ def main(argv=None):
         from deid import deidentify, key_from_env
         deid_summary = deidentify(tables, key_from_env(), tables.excluded["extraction_date"],
                                   tables.excluded)
-    write_omop(tables)
-    checks, coverage, cohorts = run_checks()
+    write_omop(tables, out_dir=out / "omop")
+    checks, coverage, cohorts = run_checks(out / "omop" / "omop.db")
 
-    with open(HERE / "error_log.csv", "w", newline="") as fh:
+    with open(out / "error_log.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=["level", "control_id", "issue"])
         w.writeheader()
         w.writerows(log)
@@ -80,7 +90,7 @@ def main(argv=None):
                                   if (("LOINC", l["code"]) not in concept_map
                                       or concept_map[("LOINC", l["code"])]["omop_concept_id"] == "0")}),
     }
-    (HERE / "summary.json").write_text(json.dumps(summary, indent=1))
+    (out / "summary.json").write_text(json.dumps(summary, indent=1))
     print(json.dumps({k: summary[k] for k in
                       ("engine_stats", "reconciliation", "concept_coverage", "cohorts")},
                      indent=1))

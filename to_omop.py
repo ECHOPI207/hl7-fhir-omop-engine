@@ -13,7 +13,7 @@ import csv
 import sqlite3
 from pathlib import Path
 
-from to_fhir import UCUM_CODE
+from to_fhir import UCUM_CODE, patient_class
 from vocab import CsvConceptMap
 
 HERE = Path(__file__).parent
@@ -42,6 +42,15 @@ def _mapper(concept_map):
     if hasattr(concept_map, "standard"):
         return concept_map
     return CsvConceptMap(concept_map)
+
+
+# HL7 table 0052 (DG1-6 diagnosis type) -> names of OMOP Condition Status
+# concepts, looked up in the Athena vocabulary (no ids hard-coded).
+CONDITION_STATUS_NAMES = {
+    "A": ["Admitting diagnosis", "Admission diagnosis"],
+    "W": ["Working diagnosis", "Preliminary diagnosis"],
+    "F": ["Final diagnosis", "Discharge diagnosis"],
+}
 
 
 def _ucum(unit):
@@ -101,7 +110,7 @@ def build_omop(patients, encounters, labs, conditions, concept_map):
             events_by_person[e["mrn"]].append(extraction)   # observation period covers the visit
         visit.append({
             "visit_occurrence_id": visit_ids[v], "person_id": person_ids[e["mrn"]],
-            "visit_concept_id": 9201,
+            "visit_concept_id": patient_class(e)[2],
             "visit_start_date": _d(e["admit"]),
             "visit_start_datetime": _dt(e["admit"]),
             "visit_end_date": _d(end) if end else _d(extraction),
@@ -109,8 +118,12 @@ def build_omop(patients, encounters, labs, conditions, concept_map):
             "visit_type_concept_id": EHR_TYPE_CONCEPT_ID,
             "provider_id": None, "care_site_id": None,
             "visit_source_value": v, "visit_source_concept_id": 0,
-            "admitted_from_concept_id": 0, "admitted_from_source_value": None,
-            "discharged_to_concept_id": 0, "discharged_to_source_value": None,
+            "admitted_from_concept_id": (vocab.standard("UB04_ORIGIN", e["admit_source"])[0]
+                                         if e.get("admit_source") else 0),
+            "admitted_from_source_value": e.get("admit_source"),
+            "discharged_to_concept_id": (vocab.standard("UB04_DISCHARGE", e["discharge_disposition"])[0]
+                                         if e.get("discharge_disposition") else 0),
+            "discharged_to_source_value": e.get("discharge_disposition"),
             "preceding_visit_occurrence_id": None})
 
     measurement = []
@@ -140,7 +153,8 @@ def build_omop(patients, encounters, labs, conditions, concept_map):
     condition, n = [], 0
     for c in kept_conditions:
         # One source code can "Maps to" several standard concepts: one row each.
-        for target in vocab.standard("ICD10CM", c["code"]):
+        dx_vocab = c.get("vocabulary", "ICD10CM")
+        for target in vocab.standard(dx_vocab, c["code"]):
             n += 1
             condition.append({
                 "condition_occurrence_id": n, "person_id": person_ids[c["mrn"]],
@@ -149,13 +163,15 @@ def build_omop(patients, encounters, labs, conditions, concept_map):
                 "condition_start_datetime": _dt(c["recorded"]),
                 "condition_end_date": None, "condition_end_datetime": None,
                 "condition_type_concept_id": EHR_TYPE_CONCEPT_ID,
-                "condition_status_concept_id": 0,
+                "condition_status_concept_id": (
+                    vocab.named("CONDITION_STATUS", CONDITION_STATUS_NAMES.get(c.get("diagnosis_type"), []))
+                    if c.get("diagnosis_type") else 0),
                 "stop_reason": None, "provider_id": None,
                 "visit_occurrence_id": visit_ids.get(c["visit"]) if c["visit"] else None,
                 "visit_detail_id": None,
                 "condition_source_value": c["code"],
-                "condition_source_concept_id": vocab.source("ICD10CM", c["code"]),
-                "condition_status_source_value": "A"})
+                "condition_source_concept_id": vocab.source(dx_vocab, c["code"]),
+                "condition_status_source_value": c.get("diagnosis_type")})
 
     for mrn, pid in person_ids.items():
         dates = [d for d in events_by_person.get(mrn, []) if d]

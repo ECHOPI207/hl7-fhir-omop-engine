@@ -22,7 +22,11 @@
       ]
      }
     ],
-    "birthDate": "2007-12-11"
+    "birthDate": "2007-12-11",
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Patient ANNA IBRAHIM, female, born 2007-12-11</div>"
+    }
    }
   },
   {
@@ -42,6 +46,30 @@
     "period": {
      "start": "2025-05-08T14:00:00Z",
      "end": "2025-05-19T21:00:00Z"
+    },
+    "hospitalization": {
+     "admitSource": {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/admit-source",
+        "code": "other"
+       }
+      ],
+      "text": "UB-04 point of origin 1"
+     },
+     "dischargeDisposition": {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/discharge-disposition",
+        "code": "home"
+       }
+      ],
+      "text": "UB-04 patient status 01"
+     }
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Inpatient encounter 2025-05-08T14:00:00Z to 2025-05-19T21:00:00Z</div>"
     }
    }
   },
@@ -64,6 +92,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000004"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-08T16:00:00Z",
     "valueQuantity": {
      "value": 0.88,
@@ -73,6 +106,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000004"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Creatinine: 0.88 mg/dL</div>"
     }
    }
   },
@@ -95,6 +132,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000004"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-08T16:00:00Z",
     "valueQuantity": {
      "value": 135.0,
@@ -104,6 +146,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000004"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Sodium: 135.0 mmol/L</div>"
     }
    }
   },
@@ -126,6 +172,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000004"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-08T16:00:00Z",
     "valueQuantity": {
      "value": 319.0,
@@ -135,6 +186,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000004"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Glucose: 319.0 mg/dL</div>"
     }
    }
   },
@@ -157,6 +212,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000004"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-10T16:00:00Z",
     "valueQuantity": {
      "value": 164.0,
@@ -166,6 +226,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000004"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Cholesterol total: 164.0 mg/dL</div>"
     }
    }
   },
@@ -188,6 +252,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000004"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-09T16:00:00Z",
     "valueQuantity": {
      "value": 4.5,
@@ -197,6 +266,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000004"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Potassium: 4.5 mmol/L</div>"
     }
    }
   },
@@ -219,6 +292,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000004"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-09T16:00:00Z",
     "valueQuantity": {
      "value": 7.4,
@@ -228,6 +306,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000004"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Hemoglobin A1c: 7.4 %</div>"
     }
    }
   },
@@ -250,6 +332,11 @@
     "subject": {
      "reference": "Patient/pat-MRN000004"
     },
+    "performer": [
+     {
+      "reference": "Organization/org-hosp-lab"
+     }
+    ],
     "effectiveDateTime": "2025-05-09T16:00:00Z",
     "valueQuantity": {
      "value": 4.3,
@@ -259,6 +346,10 @@
     },
     "encounter": {
      "reference": "Encounter/enc-V000004"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Leukocytes: 4.3 10^9/L</div>"
     }
    }
   },
@@ -290,6 +381,22 @@
     "recordedDate": "2025-05-08T14:00:00Z",
     "encounter": {
      "reference": "Encounter/enc-V000004"
+    },
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Condition Type 2 diabetes mellitus (E11)</div>"
+    }
+   }
+  },
+  {
+   "fullUrl": "http://hospital.example/fhir/Organization/org-hosp-lab",
+   "resource": {
+    "resourceType": "Organization",
+    "id": "org-hosp-lab",
+    "name": "Hospital laboratory (HL7 sending facility HOSP)",
+    "text": {
+     "status": "generated",
+     "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Hospital laboratory (HL7 sending facility HOSP)</div>"
     }
    }
   }
